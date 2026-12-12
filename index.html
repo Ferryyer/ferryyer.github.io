@@ -49,7 +49,10 @@ body{
 .hud-pills,.over,.help{pointer-events:auto}
 #ui :is(a,button):focus-visible{outline:2px solid #58b893;outline-offset:3px}
 body.idle{cursor:none}
-body.idle .hud-pills{opacity:0;pointer-events:none}
+body.idle .hud-pills:not(:focus-within){opacity:0;pointer-events:none}
+@media (hover:none),(pointer:coarse){
+  body.idle .hud-pills:not(:focus-within){opacity:1;pointer-events:auto}
+}
 
 /* Minimal floating corner pills (fade completely when idle) */
 .hud-pills{
@@ -84,7 +87,7 @@ body.idle .hud-pills{opacity:0;pointer-events:none}
   color:var(--sel);
 }
 
-/* Interactive Overlays for Scene 03 (Spotlight) & Scene 04 (12-Repo Index) & Scene 05 (Coda) */
+/* Interactive Overlays for Scene 03 (Spotlight) & Scene 04 (Project Index) & Scene 05 (Coda) */
 .scene-layer{
   position:absolute;
   inset:0;
@@ -127,7 +130,7 @@ body.idle .hud-pills{opacity:0;pointer-events:none}
   border-color:#166b4e;
 }
 .spot-kicker{font:600 11px/1 GeistMono,monospace;letter-spacing:.16em;color:#166b4e}
-.spot-title{margin:0;font:700 clamp(26px,3.2vw,42px)/1.15 GeistMono,monospace;color:#15241c;letter-spacing:-.02em}
+.spot-title{margin:0;overflow-wrap:anywhere;font:700 clamp(26px,3.2vw,42px)/1.15 GeistMono,monospace;color:#15241c;letter-spacing:-.02em}
 .spot-zh{margin:0;font:400 clamp(17px,1.6vw,21px)/1.55 "MottoSerif","Songti SC",serif;color:#1b3e2f}
 .spot-en{margin:0;font:400 14px/1.65 Geist,sans-serif;color:#53645b;max-width:46ch}
 .spot-actions{display:flex;flex-wrap:wrap;gap:10px;padding-top:4px}
@@ -146,23 +149,32 @@ body.idle .hud-pills{opacity:0;pointer-events:none}
   transition:transform .16s,border-color .16s,background .16s;
 }
 .act-btn:hover{border-color:#166b4e;transform:translateY(-1px)}
-.act-btn.primary{background:#166b4e;color:#f6f4ec;border-color:#166b4e}
+.act-btn.primary{
+  background:#166b4e;
+  color:#f6f4ec;
+  border-color:#166b4e;
+  max-width:100%;
+  box-sizing:border-box;
+  line-height:1.4;
+  overflow-wrap:anywhere;
+}
 .act-btn.primary:hover{background:#10553d}
 
-/* Scene 04 Full-Window 12-Repo Architectural Matrix */
+/* Scene 04 Full-Window Project Catalog */
 .idx-wrap{
   position:absolute;
   inset:clamp(58px,8vh,92px) clamp(20px,5vw,88px) clamp(54px,7vh,80px);
   display:flex;
   flex-direction:column;
-  justify-content:center;
-  gap:18px;
+  gap:14px;
+  max-height:780px;
+  margin-block:auto;
 }
 .idx-head{
   display:flex;
   justify-content:space-between;
-  align-items:baseline;
-  gap:12px;
+  align-items:center;
+  gap:10px;
   flex-wrap:wrap;
   border-bottom:1px solid rgba(88,184,147,.22);
   padding-bottom:12px;
@@ -173,48 +185,147 @@ body.idle .hud-pills{opacity:0;pointer-events:none}
   color:#ecf3ee;
   letter-spacing:.06em;
 }
-.idx-head span{font:500 11.5px/1 GeistMono,monospace;color:#789486;letter-spacing:.1em}
+.idx-count{
+  margin:6px 0 0;
+  font:500 11px/1.35 GeistMono,monospace;
+  color:#95b6a5;
+  letter-spacing:.09em;
+}
+.idx-tools{display:flex;align-items:stretch;gap:8px;flex:0 1 340px;min-width:0}
+.idx-lang{
+  cursor:pointer;
+  min-width:46px;
+  border:1px solid rgba(140,192,165,.38);
+  border-radius:8px;
+  background:#111c17;
+  color:#b6f9d6;
+  font:500 13px/1 GeistMono,monospace;
+}
+.idx-lang:hover{border-color:#58b893}
+.idx-search{
+  display:flex;
+  align-items:center;
+  flex:1;
+  min-width:0;
+  gap:10px;
+  padding:0 12px;
+  color:#a7c6b7;
+  border:1px solid rgba(140,192,165,.38);
+  border-radius:8px;
+  background:#111c17;
+}
+.idx-search:focus-within{outline:2px solid #58b893;outline-offset:2px}
+.idx-search input{
+  flex:1;
+  min-width:0;
+  padding:10px 0;
+  background:none;
+  color:var(--text);
+  font:400 14px/1.3 Geist,sans-serif;
+  border:none;
+  outline:none;
+  user-select:text;
+}
+.idx-search input::placeholder{color:#90ab9d}
 .idx-grid{
   display:grid;
   grid-template-columns:repeat(3,minmax(0,1fr));
   gap:10px;
   overflow:auto;
-  max-height:100%;
-  padding-right:2px;
+  overscroll-behavior:contain;
+  min-height:0;
+  padding:2px 4px 6px 1px;
+  scrollbar-color:#426957 transparent;
+  scrollbar-width:thin;
+}
+.idx-empty{
+  grid-column:1/-1;
+  text-align:center;
+  color:#a7c6b7;
+  padding:24px 0;
+  font-size:14px;
 }
 .idx-item{
   display:flex;
   flex-direction:column;
-  justify-content:space-between;
-  gap:8px;
+  gap:6px;
+  min-width:0;
   padding:12px 14px;
   border-radius:9px;
-  background:rgba(17,27,22,.82);
-  border:1px solid rgba(88,184,147,.16);
+  background:rgba(17,27,22,.9);
+  border:1px solid rgba(88,184,147,.21);
   backdrop-filter:blur(6px);
   transition:border-color .16s,transform .16s;
 }
-.idx-item:hover{border-color:#58b893;transform:translateY(-1px)}
-.idx-top{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.idx-item:hover,.idx-item:focus-within{border-color:#58b893;transform:translateY(-1px)}
 .idx-name{
-  font:600 13px/1.2 GeistMono,monospace;
+  align-self:flex-start;
+  font:600 13px/1.35 GeistMono,monospace;
   color:#ecf3ee;
   text-decoration:none;
+  overflow-wrap:anywhere;
 }
-.idx-name:hover{color:#58b893;text-decoration:underline}
-.idx-copy{
+.idx-name:hover,.idx-release:hover{color:#79dab0;text-decoration:underline}
+.idx-desc{margin:0 0 4px;font:400 12.5px/1.5 Geist,sans-serif;color:#b0c6bb}
+.idx-actions{margin-top:auto;display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.idx-copy,.cmd-close{
   all:unset;
   cursor:pointer;
-  font:500 10.5px/1 GeistMono,monospace;
-  padding:4px 7px;
-  border-radius:4px;
-  color:#58b893;
-  background:rgba(88,184,147,.1);
-  border:1px solid rgba(88,184,147,.22);
+  font:500 11.5px/1.2 GeistMono,monospace;
+  padding:6px 8px;
+  border-radius:5px;
+  color:#80dbb5;
+  background:rgba(88,184,147,.09);
+  border:1px solid rgba(88,184,147,.29);
   white-space:nowrap;
 }
-.idx-copy:hover{background:#58b893;color:#0b120f}
-.idx-desc{margin:0;font:400 12px/1.45 Geist,sans-serif;color:#9cb2a6}
+.idx-copy:hover,.cmd-close:hover{background:#80dbb5;color:#0b120f}
+.idx-release{margin-left:auto;color:#b3d2c4;font:500 12px/1.2 GeistMono,monospace;text-decoration:none;padding:6px 0}
+.cmd-dialog{
+  width:min(470px,calc(100vw - 32px));
+  padding:20px;
+  color:var(--text);
+  background:#101e18;
+  border:1px solid #456e5d;
+  border-radius:12px;
+  box-shadow:0 20px 80px #0009;
+}
+.cmd-dialog::backdrop{background:#020a07b8}
+.cmd-dialog h2{margin:0;font:600 18px/1.4 Geist,sans-serif}
+.cmd-dialog p{font-size:14px;color:#b0c6bb;margin:8px 0 14px}
+.cmd-dialog textarea{
+  width:100%;
+  background:#0b120f;
+  color:#b6f9d6;
+  border:1px solid #51816e;
+  font:400 13px/1.55 GeistMono,monospace;
+  border-radius:7px;
+  padding:10px;
+  resize:none;
+  user-select:text;
+  overflow-wrap:anywhere;
+}
+.cmd-dialog textarea:focus,.cmd-close:focus-visible{outline:2px solid #58b893;outline-offset:2px}
+.cmd-dialog form{text-align:right;margin-top:12px}
+.cmd-close{padding:9px 18px;font-size:14px}
+@media (min-width:1200px){
+  .idx-grid{grid-template-columns:repeat(4,minmax(0,1fr))}
+  .idx-item{padding-block:10px;gap:5px}
+  .idx-desc{margin-bottom:2px;line-height:1.42}
+}
+@media (max-width:740px){
+  .idx-wrap{gap:10px}
+  .idx-tools{flex-basis:100%}
+  .idx-search input{font-size:16px}
+  .idx-copy,.idx-release{padding-block:10px}
+}
+@media (max-height:440px){
+  .idx-wrap{inset-block:52px 42px;gap:6px}
+  .idx-head{padding-bottom:6px;gap:6px}
+  .idx-head h2{font-size:16px}
+  .idx-count{margin-top:2px}
+  .idx-tools{flex-basis:270px}
+}
 
 /* Scene 05 Coda Minimal Links */
 .coda-links{
@@ -321,12 +432,15 @@ body.idle .hud-pills{opacity:0;pointer-events:none}
 @media (max-width:600px){
   .idx-grid{grid-template-columns:1fr}
 }
-@media (max-width:480px){
+@media (max-width:680px){
+  .hud-wide{display:none}
   .hud-pills{top:max(12px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));gap:4px}
   .hud-pill{font-size:11px;letter-spacing:0;white-space:nowrap;padding:8px 6px}
+}
+@media (max-width:480px){
   .spot-wrap{left:16px;width:calc(100vw - 32px);gap:12px;padding:12px}
   .spot-tab{font-size:11px;padding:6px 8px}
-  .spot-title{font-size:clamp(20px,6vw,26px);overflow-wrap:anywhere}
+  .spot-title{font-size:clamp(20px,6vw,26px)}
   .spot-zh{font-size:16px;line-height:1.45}
   .spot-en{font-size:13px;line-height:1.5}
 }
@@ -338,6 +452,7 @@ body.idle .hud-pills{opacity:0;pointer-events:none}
   <div class="hud-pills" id="hud-pills">
     <button type="button" class="hud-pill" id="btn-prev" title="上一幕 (←)">←</button>
     <button type="button" class="hud-pill" id="btn-next" title="下一幕 (→ / Space)">→</button>
+    <button type="button" class="hud-pill" id="btn-index" title="项目索引 (4)" aria-controls="layer-index">项目<span class="hud-wide"> · Projects</span></button>
     <button type="button" class="hud-pill" id="btn-over" title="总览 (O)">O 总览</button>
     <button type="button" class="hud-pill" id="btn-sound" title="音效开关 (M)">M 静音</button>
     <button type="button" class="hud-pill" id="btn-help" title="快捷键 (?)">?</button>
@@ -359,14 +474,28 @@ body.idle .hud-pills{opacity:0;pointer-events:none}
     </div>
   </div>
 
-  <!-- Scene 04 Full 12-Repo Index Layer -->
+  <!-- Scene 04 Full Project Index Layer -->
   <div class="scene-layer" id="layer-index">
     <div class="idx-wrap interactive">
       <div class="idx-head">
-        <h2>开源造物与智能体技能索引</h2>
-        <span>CLICK SKILL TO COPY  ·  12 PUBLIC REPOSITORIES</span>
+        <div>
+          <h2 id="idx-heading">开源造物与智能体技能索引</h2>
+          <p class="idx-count" id="idx-count" role="status"></p>
+        </div>
+        <div class="idx-tools">
+          <label class="idx-search">
+            <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+              <circle cx="8" cy="8" r="6"></circle><path d="m13 13 5 5"></path>
+            </svg>
+            <input id="idx-filter" type="search" aria-label="搜索项目或技能" aria-controls="idx-grid"
+              placeholder="搜索项目或技能" autocomplete="off" spellcheck="false">
+          </label>
+          <button class="idx-lang" id="idx-lang" type="button" aria-label="Show project descriptions in English">EN</button>
+        </div>
       </div>
-      <div class="idx-grid" id="idx-grid"></div>
+      <div class="idx-grid" id="idx-grid" aria-label="项目列表" role="region" tabindex="0">
+        <p class="idx-empty" id="idx-empty" hidden>未找到匹配项，试试其他关键词或清空搜索。</p>
+      </div>
     </div>
   </div>
 
@@ -385,10 +514,18 @@ body.idle .hud-pills{opacity:0;pointer-events:none}
     <b>← / Backspace</b><span>返回上一幕</span>
     <b>1 – 5</b><span>直达对应章节</span>
     <b>O</b><span>打开全屏章节总览</span>
+    <b>/</b><span>在项目索引中搜索</span>
     <b>M</b><span>切换合成器微音效</span>
     <b>? / H</b><span>显示或隐藏帮助</span>
   </div>
 </div>
+
+<dialog class="cmd-dialog" id="cmd-dialog" aria-labelledby="cmd-title" aria-describedby="cmd-hint">
+  <h2 id="cmd-title">手动复制安装命令</h2>
+  <p id="cmd-hint">浏览器未复制命令。请按 Ctrl+C、⌘C 或长按下方文本复制。</p>
+  <textarea id="cmd-field" readonly rows="4" aria-label="Skill 安装命令" spellcheck="false"></textarea>
+  <form method="dialog"><button type="submit" class="cmd-close">关闭</button></form>
+</dialog>
 
 <script>
 (function () {
@@ -398,47 +535,51 @@ body.idle .hud-pills{opacity:0;pointer-events:none}
   var PROJECTS = [
     { name: 'giwaxs-agent', cat: 'SCIENTIFIC AI', art: 'rings',
       zh: '掠入射广角 X 射线散射（GIWAXS）确定性多智能体分析与相鉴定管线',
-      en: 'Deterministic pyFAI/SciPy/lmfit reciprocal-space integration, Bragg peak fitting, Hermans orientation & 8-node LangGraph workflow.' },
-    { name: 'battery-fast-charge-modeling', cat: 'REPRODUCIBLE ML', art: 'pareto',
-      zh: '可复现锂电池快充寿命建模、Pareto 多目标寻优与对抗审计管线',
-      en: 'SOH/EoL extrapolation via linear/power-law/GPR models, CC-CV Pareto front solver, Sobol sensitivity & leakage audit.' },
+      en: 'Integrate GIWAXS frames, fit Bragg peaks and review phase and orientation estimates with pyFAI and SciPy.' },
+    { name: 'battery-fast-charge-modeling', cat: 'BATTERY MODELING', art: 'pareto', release: 'Wheel',
+      zh: '预览电池训练与测试分组，比较三种 SOH 模型，审计快充寿命估计',
+      en: 'Preview cell splits, compare three SOH models and audit lifetime estimates at a configurable threshold.' },
     { name: 'multica-pr-autopilot', cat: 'AGENT INFRA', art: 'dag',
       zh: '确定性 PR 交付、只读审查沙箱、批量合流与飞书交互审批引擎',
-      en: 'Bubblewrap read-only AI code review sandbox, git merge-tree conflict preview & CAS interactive card bridge.' },
-    { name: 'PaperQuay', cat: 'LOCAL WORKSPACE', art: 'lattice',
-      zh: '支持免 Key MinerU 轻量解析与封面网格的本地 AI 论文工作台',
-      en: 'Local-first Electron + React + SQLite academic workspace with keyless PDF-to-Markdown, Zotero import & local RAG.' },
-    { name: 'gpu-queue', cat: 'DESKTOP & SSH', art: 'queue',
+      en: 'Review pull requests in a read-only sandbox, preview merge conflicts and approve changes in Feishu.' },
+    { name: 'PaperQuay', skill: 'paperquay-mineru', cat: 'LOCAL WORKSPACE', art: 'lattice',
+      zh: '管理本地论文库，上传至 MinerU 前检查 PDF 页数与大小',
+      en: 'Manage a local paper library, import Zotero items and check PDF limits before uploading to MinerU.' },
+    { name: 'gpu-queue', skill: 'inspire-queue', release: 'Mac DMG', cat: 'DESKTOP & SSH', art: 'queue',
       zh: 'Inspire Queue：个人 SSH GPU 任务队列、网页任务台与 Mac 工作台',
-      en: 'SSH-backed personal GPU queue enforcing submission-vs-approval separation across web, macOS widget & Flutter.' },
-    { name: 'info-radar', cat: 'ZERO-API STDLIB', art: 'rings',
-      zh: '零付费 API 纯 Python 标准库 RSS/Atom/arXiv 信息雷达与每日简报',
-      en: 'Zero-dependency feed filter, tracking-parameter URL deduplicator & SQLite-backed daily Markdown digest.' },
+      en: 'Review queued GPU tasks over SSH and start approved work from the web console.' },
+    { name: 'info-radar', release: 'ZIP', cat: 'ZERO-API STDLIB', art: 'rings',
+      zh: '离线预览 OPML 订阅，筛选 RSS、Atom 和 arXiv 并生成 Markdown 简报',
+      en: 'Preview OPML imports offline, filter RSS, Atom and arXiv feeds and save a daily Markdown digest.' },
     { name: 'macos-cleaner', cat: 'SYSTEM AUDIT', art: 'lattice',
       zh: 'macOS 磁盘空间只读审计、APFS 克隆核算与门控清理校验',
-      en: 'Read-only-first macOS APFS storage diagnostics, clonefile physical release accounting & mechanical gate plan.' },
-    { name: 'session-reader', cat: 'TRACEABILITY', art: 'dag',
-      zh: '本地智能体会话只读提取与溯源 Markdown 渲染工具',
-      en: 'Snapshot-bounded JSONL extraction and traceable Markdown rendering for Codex, Claude Code & Paseo.' },
+      en: 'Inspect macOS disk usage and APFS clones before reviewing a cleanup plan.' },
+    { name: 'session-reader', release: 'Wheel', cat: 'TRACEABILITY', art: 'dag',
+      zh: '按来源和会话 ID 导出 Codex、Claude Code 与 Paseo 的 JSONL 和 Markdown',
+      en: 'Export selected Codex, Claude Code and Paseo transcripts as JSONL and Markdown with source locations.' },
     { name: 'antigravity-auto-title', cat: 'AGENT PLUGIN', art: 'queue',
       zh: '支持手动改名保护的会话自动命名插件与零依赖生成器',
-      en: 'Standalone Paseo plugin and Python 3.9+ title generator with strict manual-rename protection.' },
+      en: 'Generate session titles in Paseo while preserving manual edits.' },
+    { name: 'sjtu-canvas-review', cat: 'COURSE REVIEW', art: 'lattice',
+      skills: [{ name: 'sjtu-canvas-review', label: 'Canvas' }, { name: 'sjtu-canvas-review-html', label: 'HTML' }],
+      zh: '整理交大 Canvas 课件和课堂字幕，生成笔记与交互式 HTML 复习页',
+      en: 'Prepare course notes from SJTU Canvas slides and subtitles or build interactive KaTeX review pages.' },
     { name: 'sjtu-calendar-sync', cat: 'CALDAV SYNC', art: 'lattice',
       zh: '预览优先的日程单向 iCloud / Apple Calendar / CalDAV 同步工具',
-      en: 'Dry-run-first one-way schedule synchronization to CalDAV with token-gated stale cleanup.' },
-    { name: 'ees-stay-monitor-skill', cat: 'PRIVACY SKILL', art: 'pareto',
-      zh: '隐私安全的欧盟 EES 申根 90/180 天停留期核查与静默监控',
-      en: 'Privacy-safe stay limit verification and quiet status-change monitor with strict passport guardrails.' },
+      en: 'Preview SJTU events, sync to iCloud or CalDAV and review stale events before removal.' },
+    { name: 'ees-stay-monitor-skill', skill: 'ees-stay-monitor', cat: 'PRIVACY SKILL', art: 'pareto',
+      zh: '通过欧盟 EES 官方页面核对申根停留期，按需提示状态变化',
+      en: 'Guide a local stay check on the official EU EES portal and flag status changes.' },
     { name: 'qrwatch', cat: 'PRIVACY WATCHER', art: 'rings',
-      zh: '默认 Dry-Run、SHA-256 去重的隐私安全桌面二维码巡检',
-      en: 'Desktop QR-code screen watcher with payload-hash deduplication, bounded retention & SMTP alerts.' }
+      zh: '默认预览桌面二维码检测结果，通过摘要去重，可选邮件通知',
+      en: 'Preview desktop QR detections, deduplicate by hash and optionally send email alerts.' }
   ];
 
   var SCENES = [
     { id: 'motto',     title: '01 · 破壁：愿你岁岁年年奔走在你的热爱中', darkHud: false, wipe: 'slats' },
     { id: 'order',     title: '02 · 秩序：在混沌噪声里立起确定性',       darkHud: true,  wipe: 'diag'  },
     { id: 'spotlight', title: '03 · 造物：代表性开源管线与实时字符图景', darkHud: false, wipe: 'iris'  },
-    { id: 'index',     title: '04 · 索引：十二座开源仓库与 Agent Skills', darkHud: true,  wipe: 'slats' },
+    { id: 'index',     title: '04 · 索引：开源项目与 Agent Skills', darkHud: true,  wipe: 'slats' },
     { id: 'coda',      title: '05 · 终章：一页微倾的纸与背后的星空',     darkHud: true,  wipe: 'fade'  }
   ];
 
@@ -488,6 +629,7 @@ body.idle .hud-pills{opacity:0;pointer-events:none}
     if (!activeToast) {
       activeToast = document.createElement('div');
       activeToast.className = 'toast';
+      activeToast.setAttribute('role', 'status');
       ui.appendChild(activeToast);
     }
     activeToast.textContent = msg;
@@ -498,13 +640,33 @@ body.idle .hud-pills{opacity:0;pointer-events:none}
     }, dur || 2400);
   }
 
-  function copyCmd(cmd) {
-    if (navigator.clipboard && navigator.clipboard.writeText) {
-      navigator.clipboard.writeText(cmd).then(function () { toast('已复制 · ' + cmd, 2200); });
-    } else {
-      toast(cmd, 2600);
-    }
+  var cmdDialog = document.getElementById('cmd-dialog');
+  var cmdField = document.getElementById('cmd-field');
+
+  function installCommand(project, skill) {
+    var base = 'npx skills add Ferryyer/' + project.name;
+    return skill ? base + ' --skill ' + skill : base;
+  }
+
+  async function copyCmd(cmd) {
     sfx('type');
+    try {
+      await navigator.clipboard.writeText(cmd);
+      toast((english ? 'Copied · ' : '已复制 · ') + cmd, 2200);
+    } catch (error) {
+      // Some embedded browsers and file previews cannot access the clipboard.
+      cmdDialog.lang = english ? 'en' : 'zh-CN';
+      document.getElementById('cmd-title').textContent = english ? 'Copy the install command' : '手动复制安装命令';
+      document.getElementById('cmd-hint').textContent = english ?
+        'Clipboard unavailable. Press Ctrl+C or ⌘C, or touch and hold the selected text.' :
+        '浏览器未复制命令。请按 Ctrl+C、⌘C 或长按下方文本复制。';
+      cmdField.setAttribute('aria-label', english ? 'Install command' : 'Skill 安装命令');
+      cmdDialog.querySelector('button').textContent = english ? 'Close' : '关闭';
+      cmdField.value = cmd;
+      if (!cmdDialog.open) cmdDialog.showModal();
+      cmdField.focus();
+      cmdField.select();
+    }
   }
 
   /* Populate Scene 03 Spotlight & Scene 04 Grid */
@@ -518,8 +680,8 @@ body.idle .hud-pills{opacity:0;pointer-events:none}
     document.getElementById('spot-zh').textContent = p.zh;
     document.getElementById('spot-en').textContent = p.en;
     var copyBtn = document.getElementById('spot-copy');
-    copyBtn.textContent = '$ npx skills add Ferryyer/' + p.name;
-    copyBtn.onclick = function (e) { e.stopPropagation(); copyCmd('npx skills add Ferryyer/' + p.name); };
+    copyBtn.textContent = '$ ' + installCommand(p);
+    copyBtn.onclick = function (e) { e.stopPropagation(); copyCmd(installCommand(p)); };
     var linkEl = document.getElementById('spot-link');
     linkEl.href = 'https://github.com/Ferryyer/' + p.name;
     linkEl.onclick = function (e) { e.stopPropagation(); };
@@ -538,20 +700,95 @@ body.idle .hud-pills{opacity:0;pointer-events:none}
   selectSpot(0);
 
   var idxGrid = document.getElementById('idx-grid');
-  PROJECTS.forEach(function (p) {
-    var card = document.createElement('div');
+  var idxFilter = document.getElementById('idx-filter');
+  var idxCount = document.getElementById('idx-count');
+  var idxEmpty = document.getElementById('idx-empty');
+  var idxLanguage = document.getElementById('idx-lang');
+  var english = false;
+
+  function projectLink(className, text, href) {
+    var link = document.createElement('a');
+    link.className = className;
+    link.textContent = text + ' ↗';
+    link.href = href;
+    link.target = '_blank';
+    link.rel = 'noopener';
+    return link;
+  }
+
+  var catalog = PROJECTS.map(function (p) {
+    var url = 'https://github.com/Ferryyer/' + p.name;
+    var skills = p.skills || [{ name: p.skill || p.name }];
+    var card = document.createElement('article');
     card.className = 'idx-item';
-    card.onclick = function (e) { e.stopPropagation(); };
-    var cmd = 'npx skills add Ferryyer/' + p.name;
-    card.innerHTML =
-      '<div class="idx-top">' +
-        '<a class="idx-name" href="https://github.com/Ferryyer/' + p.name + '" target="_blank" rel="noopener">' + p.name + ' ↗</a>' +
-        '<button type="button" class="idx-copy" title="复制 Skill 安装命令">$ skill</button>' +
-      '</div>' +
-      '<p class="idx-desc">' + p.zh + '</p>';
-    card.querySelector('.idx-copy').onclick = function (e) { e.stopPropagation(); copyCmd(cmd); };
+    var desc = document.createElement('p');
+    desc.className = 'idx-desc';
+    var actions = document.createElement('div');
+    var release;
+    actions.className = 'idx-actions';
+    skills.forEach(function (skill) {
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'idx-copy';
+      var command = installCommand(p, skills.length > 1 ? skill.name : null);
+      button.title = command;
+      button.onclick = function () { copyCmd(command); };
+      actions.appendChild(button);
+    });
+    if (p.release) {
+      release = projectLink('idx-release', p.release, url + '/releases/latest');
+      actions.appendChild(release);
+    }
+    card.append(projectLink('idx-name', p.name, url), desc, actions);
     idxGrid.appendChild(card);
+    var terms = [p.name, p.cat, p.zh, p.en, p.release].concat(skills.map(function (s) { return s.name; }));
+    return {
+      card: card,
+      search: terms.join(' ').normalize('NFKC').toLowerCase(),
+      skills: skills.length,
+      translate: function () {
+        desc.textContent = english ? p.en : p.zh;
+        card.querySelectorAll('.idx-copy').forEach(function (button, i) {
+          var label = skills[i].label;
+          button.textContent = english ? (label ? 'Copy ' + label : 'Copy command') :
+            '复制 ' + (label || 'Skill') + ' 命令';
+          button.setAttribute('aria-label', english ? 'Copy install command for ' + skills[i].name :
+            '复制 ' + skills[i].name + ' 安装命令');
+        });
+        if (release) release.setAttribute('aria-label', p.name + (english ? ' · Download ' : ' · 下载 ') + p.release);
+      }
+    };
   });
+
+  function translateCatalog() {
+    document.getElementById('layer-index').lang = english ? 'en' : 'zh-CN';
+    document.getElementById('idx-heading').textContent = english ? 'Projects & Agent Skills' : '开源造物与智能体技能索引';
+    idxFilter.placeholder = english ? 'Search projects' : '搜索项目或技能';
+    idxFilter.setAttribute('aria-label', english ? 'Search projects and skills' : '搜索项目或技能');
+    idxGrid.setAttribute('aria-label', english ? 'Project list' : '项目列表');
+    idxEmpty.textContent = english ? 'No matches. Try another keyword or clear your search.' :
+      '未找到匹配项，试试其他关键词或清空搜索。';
+    idxLanguage.textContent = english ? '中文' : 'EN';
+    idxLanguage.setAttribute('aria-label', english ? '显示中文项目介绍' : 'Show project descriptions in English');
+    catalog.forEach(function (item) { item.translate(); });
+  }
+  idxLanguage.onclick = function () { english = !english; translateCatalog(); };
+  translateCatalog();
+
+  function filterCatalog() {
+    var words = idxFilter.value.normalize('NFKC').trim().toLowerCase().split(/\s+/);
+    var projects = 0, skills = 0;
+    catalog.forEach(function (item) {
+      item.card.hidden = !words.every(function (word) { return item.search.includes(word); });
+      if (!item.card.hidden) { projects++; skills += item.skills; }
+    });
+    idxCount.textContent = projects + (projects === 1 ? ' PROJECT' : ' PROJECTS') +
+      '  ·  ' + skills + (skills === 1 ? ' SKILL' : ' SKILLS');
+    idxEmpty.hidden = projects !== 0;
+    idxGrid.scrollTop = 0;
+  }
+  idxFilter.addEventListener('input', filterCatalog);
+  filterCatalog();
 
   /* ==================== Stage Canvas & Offscreen Buffers ==================== */
   var stage = document.getElementById('stage');
@@ -662,7 +899,7 @@ body.idle .hud-pills{opacity:0;pointer-events:none}
     g.font = '500 11.5px GeistMono, monospace';
     g.fillStyle = dark ? 'rgba(155,178,166,0.72)' : 'rgba(105,118,110,0.78)';
     g.textAlign = 'left';
-    if (W > 500) g.fillText(leftText, padX + 32, padY);
+    if (W > 680) g.fillText(leftText, padX + 32, padY);
     g.textAlign = 'right';
     g.fillText(rightText, W - padX, H - padY + 6);
     g.restore();
@@ -1030,7 +1267,7 @@ body.idle .hud-pills{opacity:0;pointer-events:none}
     drawCornerHud(g, 'FERRYYER', '03 / 05  ·  SPOTLIGHT', false);
   }
 
-  /* ==================== SCENE 04: 12-Repo Index Ambient ASCII Field ==================== */
+  /* ==================== SCENE 04: Project Index Ambient ASCII Field ==================== */
   function renderScene04(g, tSec) {
     g.save();
     g.setTransform(DPR, 0, 0, DPR, 0, 0);
@@ -1185,7 +1422,7 @@ body.idle .hud-pills{opacity:0;pointer-events:none}
   function goToScene(targetIdx) {
     targetIdx = clamp(targetIdx, 0, SCENES.length - 1);
     if (trans) { curScene = trans.to; trans = null; }
-    if (targetIdx === curScene) return;
+    if (targetIdx === curScene) { syncUiLayers(); return; }
     if (targetIdx === 4) codaEnterMs = performance.now();
     trans = {
       from: curScene,
@@ -1336,7 +1573,7 @@ body.idle .hud-pills{opacity:0;pointer-events:none}
 
   var wheelLock = 0;
   window.addEventListener('wheel', function (e) {
-    if (overOpen || curScene === 3) return;
+    if (cmdDialog.open || overOpen || curScene === 3) return;
     var card = e.target instanceof Element && e.target.closest('.spot-wrap');
     if (card && card.scrollHeight > card.clientHeight) return;
     var now = performance.now();
@@ -1361,6 +1598,19 @@ body.idle .hud-pills{opacity:0;pointer-events:none}
   window.addEventListener('keydown', function (e) {
     wakeCursor();
     var k = e.key;
+    if (cmdDialog.open || e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.target === idxFilter) {
+      if (k === 'Escape') {
+        e.preventDefault();
+        if (idxFilter.value) { idxFilter.value = ''; filterCatalog(); }
+        else idxFilter.blur();
+      }
+      return;
+    }
+    if (k === '/' && curScene === 3 && !overOpen && !helpOpen) {
+      e.preventDefault(); idxFilter.focus(); idxFilter.select(); return;
+    }
+    if (e.target instanceof Element && idxGrid.contains(e.target) && (k === 'PageDown' || k === 'PageUp' || k === ' ')) return;
     if (k === 'Escape') { toggleOverview(false); toggleHelp(false); return; }
     if (k === 'o' || k === 'O') { toggleOverview(); return; }
     if (k === '?' || k === 'h' || k === 'H') { toggleHelp(); return; }
@@ -1382,6 +1632,13 @@ body.idle .hud-pills{opacity:0;pointer-events:none}
 
   document.getElementById('btn-prev').onclick = function (e) { e.stopPropagation(); retreat(); };
   document.getElementById('btn-next').onclick = function (e) { e.stopPropagation(); advance(); };
+  document.getElementById('btn-index').onclick = function () {
+    toggleOverview(false);
+    toggleHelp(false);
+    s1SkippedToMotto = true;
+    goToScene(3);
+    wakeCursor();
+  };
   document.getElementById('btn-over').onclick = function (e) { e.stopPropagation(); toggleOverview(); };
   document.getElementById('btn-help').onclick = function (e) { e.stopPropagation(); toggleHelp(); };
   document.getElementById('btn-sound').onclick = function (e) {

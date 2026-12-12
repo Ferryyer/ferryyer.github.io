@@ -3,6 +3,19 @@ import { test } from 'node:test';
 import { chromium } from 'playwright-core';
 
 const homepage = new URL('../../index.html?headless&skip#index', import.meta.url);
+const catalog = [
+  'giwaxs-agent', 'battery-fast-charge-modeling', 'multica-pr-autopilot', 'PaperQuay',
+  'gpu-queue', 'info-radar', 'macos-cleaner', 'session-reader', 'antigravity-auto-title',
+  'sjtu-canvas-review', 'sjtu-calendar-sync', 'ees-stay-monitor-skill', 'qrwatch',
+];
+const downloads = ['battery-fast-charge-modeling', 'gpu-queue', 'info-radar', 'session-reader'];
+
+function commands(name) {
+  const base = `npx skills add Ferryyer/${name}`;
+  return name === 'sjtu-canvas-review'
+    ? [`${base} --skill sjtu-canvas-review`, `${base} --skill sjtu-canvas-review-html`]
+    : [base];
+}
 
 test('catalog links, clipboard controls and scene navigation', async (t) => {
   const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
@@ -10,6 +23,7 @@ test('catalog links, clipboard controls and scene navigation', async (t) => {
 
   for (const viewport of [
     { width: 1366, height: 768 },
+    { width: 568, height: 320 },
     { width: 390, height: 844 },
     { width: 320, height: 568 },
   ]) {
@@ -39,30 +53,72 @@ test('catalog links, clipboard controls and scene navigation', async (t) => {
       await page.evaluate(() => document.fonts.ready);
       const hud = await page.locator('#hud-pills').boundingBox();
       const heading = await page.locator('.idx-head').boundingBox();
+      assert.ok(hud.x >= 0 && hud.x + hud.width <= viewport.width, 'toolbar stays inside viewport');
+      if (viewport.width > 360) assert.ok(hud.x > 48, 'toolbar clears the corner avatar');
       assert.ok(hud.y + hud.height <= heading.y, 'controls must clear the catalog heading');
       assert.equal(await page.locator('.scene-layer:not(.active):not([inert])').count(), 0);
       const cards = page.locator('#idx-grid .idx-item');
       const names = await cards.locator('.idx-name').evaluateAll((links) =>
         links.map((link) => link.href.split('/').pop())
       );
-      assert.ok(names.length > 0);
-      assert.equal(new Set(names).size, names.length);
-      assert.ok((await page.locator('.idx-head').innerText()).includes(`${names.length} PUBLIC REPOSITORIES`));
+      assert.deepEqual([...names].sort(), [...catalog].sort());
+      const count = page.locator('#idx-count');
+      assert.equal(await count.innerText(), `${names.length} PROJECTS · ${names.flatMap(commands).length} SKILLS`);
+      const grid = page.locator('#idx-grid');
+      assert.ok(await grid.evaluate(el => el.clientWidth === el.scrollWidth && el.clientHeight > 90));
 
       for (const [i, name] of names.entries()) {
         const card = cards.nth(i);
         const link = card.locator('.idx-name');
         assert.equal(await link.getAttribute('href'), `https://github.com/Ferryyer/${name}`);
         assert.ok((await link.innerText()).includes(name));
-        const copy = card.locator('.idx-copy');
-        if (viewport.width < 600) await copy.tap();
-        else await copy.click();
+        const release = card.locator('.idx-release');
+        assert.equal(await release.count(), Number(downloads.includes(name)));
+        if (downloads.includes(name)) {
+          assert.equal(await release.getAttribute('href'), `https://github.com/Ferryyer/${name}/releases/latest`);
+          await release.click({ trial: true });
+        }
+        const buttons = card.locator('.idx-copy');
+        const expected = commands(name);
+        assert.equal(await buttons.count(), expected.length);
+        for (const [n, command] of expected.entries()) {
+          const copy = buttons.nth(n);
+          assert.equal(await copy.getAttribute('title'), command);
+          if (viewport.width < 600) await copy.tap();
+          else await copy.click();
+        }
       }
-      assert.deepEqual(await page.evaluate(() => window.copied),
-        names.map((name) => `npx skills add Ferryyer/${name}`));
+      assert.deepEqual(await page.evaluate(() => window.copied), names.flatMap(commands));
       await cards.last().locator('.idx-name').click();
       assert.deepEqual(await page.evaluate(() => window.followed),
         [`https://github.com/Ferryyer/${names.at(-1)}`]);
+      // Typing letters, digits and spaces must not trigger global scene controls.
+      await page.keyboard.press('/');
+      const search = page.locator('#idx-filter');
+      assert.equal(await search.evaluate(el => document.activeElement === el), true);
+      await page.keyboard.type('opml h3');
+      assert.equal(await search.inputValue(), 'opml h3');
+      assert.equal(await page.locator('#idx-empty').isVisible(), true);
+      assert.equal(await page.locator('#layer-index.active').count(), 1);
+      assert.equal(await page.locator('#over-panel').isVisible(), false);
+      assert.equal(await page.locator('#help-panel').isVisible(), false);
+      assert.equal(await page.locator('#btn-sound').textContent(), 'M 静音');
+      await search.fill('ＯＰＭＬ');
+      assert.equal(await count.innerText(), '1 PROJECT · 1 SKILL');
+      assert.match(await page.locator('.idx-item:visible .idx-name').innerText(), /info-radar/);
+      await search.fill('字幕 html');
+      assert.equal(await count.innerText(), '1 PROJECT · 2 SKILLS');
+      assert.equal(await grid.evaluate(el => el.scrollTop), 0);
+      await page.locator('#idx-lang').click();
+      assert.match(await page.locator('.idx-item:visible .idx-desc').innerText(), /KaTeX/);
+      assert.equal(await search.inputValue(), '字幕 html');
+      await search.fill('inspire-queue');
+      assert.match(await page.locator('.idx-item:visible .idx-name').innerText(), /gpu-queue/);
+      await search.press('Escape');
+      assert.equal(await search.inputValue(), '');
+      assert.equal(await page.locator('.idx-item:visible').count(), names.length);
+      assert.ok(await grid.evaluate(el => el.clientWidth === el.scrollWidth));
+      await page.locator('#idx-lang').click();
       await page.locator('#btn-help').click();
       await page.locator('#help-panel').waitFor();
       await page.keyboard.press('Escape');
@@ -96,10 +152,51 @@ test('catalog links, clipboard controls and scene navigation', async (t) => {
       await page.locator('#btn-replay').click();
       await page.waitForURL('**#motto');
       await page.locator('#stage').click({ trial: true });
+      await page.locator('#btn-index').click();
+      await page.locator('#layer-index.active').waitFor();
       await page.locator('#btn-over').click();
       await page.locator('#over-panel button').nth(3).click();
       await page.locator('#layer-index.active').waitFor();
       assert.deepEqual(errors, []);
     });
   }
+});
+
+test('a missing or rejected clipboard leaves a selectable command and restores focus', async (t) => {
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 320, height: 568 } });
+  const errors = [];
+  page.setDefaultTimeout(10000);
+  page.on('pageerror', error => errors.push(error.message));
+  await page.route(/^https?:/, route => route.abort());
+  await page.goto(homepage.href);
+  const prompt = page.locator('#cmd-dialog');
+  const field = page.locator('#cmd-field');
+
+  for (const deny of [true, false]) {
+    await page.evaluate(reject => {
+      const clipboard = reject ? { writeText: async () => { throw new Error('denied'); } } : undefined;
+      Object.defineProperty(navigator, 'clipboard', { configurable: true, value: clipboard });
+    }, deny);
+    const button = page.locator('[title$="--skill sjtu-canvas-review-html"]');
+    await button.click();
+    await prompt.waitFor();
+    const selected = await field.evaluate(el => el.value.slice(el.selectionStart, el.selectionEnd));
+    assert.equal(selected, commands('sjtu-canvas-review')[1]);
+    assert.ok(await field.evaluate(el => el.readOnly && el.scrollWidth === el.clientWidth));
+    await page.keyboard.press('3');
+    assert.equal(await page.locator('#layer-index.active').count(), 1);
+    if (deny) await page.keyboard.press('Escape');
+    else await prompt.locator('button').click();
+    await prompt.waitFor({ state: 'hidden' });
+    assert.ok(await button.evaluate(el => document.activeElement === el));
+    await page.locator('#idx-lang').click();
+  }
+  await page.keyboard.press('3');
+  await page.locator('#layer-spot.active').waitFor();
+  await page.locator('#spot-copy').click();
+  await prompt.waitFor();
+  assert.equal(await field.inputValue(), commands('giwaxs-agent')[0]);
+  assert.deepEqual(errors, []);
 });
