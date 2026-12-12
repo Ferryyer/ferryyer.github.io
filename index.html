@@ -46,7 +46,8 @@ body{
   background:#f6f4ec;
 }
 #ui{position:fixed;inset:0;pointer-events:none;z-index:10}
-#ui>*{pointer-events:auto}
+.hud-pills,.over,.help{pointer-events:auto}
+#ui :is(a,button):focus-visible{outline:2px solid #58b893;outline-offset:3px}
 body.idle{cursor:none}
 body.idle .hud-pills{opacity:0;pointer-events:none}
 
@@ -92,7 +93,7 @@ body.idle .hud-pills{opacity:0;pointer-events:none}
   transition:opacity .28s ease;
 }
 .scene-layer.active{opacity:1}
-.scene-layer .interactive{pointer-events:auto}
+.scene-layer.active .interactive{pointer-events:auto}
 
 /* Scene 03 Spotlight Controls */
 .spot-wrap{
@@ -101,6 +102,10 @@ body.idle .hud-pills{opacity:0;pointer-events:none}
   top:50%;
   transform:translateY(-50%);
   width:min(520px,calc(100vw - 48px));
+  max-height:calc(100% - 112px);
+  overflow:auto;
+  overscroll-behavior:contain;
+  grid-template-columns:minmax(0,1fr);
   display:grid;
   gap:18px;
 }
@@ -315,6 +320,15 @@ body.idle .hud-pills{opacity:0;pointer-events:none}
 }
 @media (max-width:600px){
   .idx-grid{grid-template-columns:1fr}
+}
+@media (max-width:480px){
+  .hud-pills{top:max(12px,env(safe-area-inset-top));right:max(10px,env(safe-area-inset-right));gap:4px}
+  .hud-pill{font-size:11px;letter-spacing:0;white-space:nowrap;padding:8px 6px}
+  .spot-wrap{left:16px;width:calc(100vw - 32px);gap:12px;padding:12px}
+  .spot-tab{font-size:11px;padding:6px 8px}
+  .spot-title{font-size:clamp(20px,6vw,26px);overflow-wrap:anywhere}
+  .spot-zh{font-size:16px;line-height:1.45}
+  .spot-en{font-size:13px;line-height:1.5}
 }
 </style>
 </head>
@@ -642,11 +656,13 @@ body.idle .hud-pills{opacity:0;pointer-events:none}
     g.save();
     g.setTransform(DPR, 0, 0, DPR, 0, 0);
     var padX = Math.max(24, W * 0.042), padY = Math.max(28, H * 0.048);
-    drawCircleAvatar(g, padX + 12, padY - 4, 12, dark ? 'rgba(155,178,166,0.32)' : 'rgba(24,61,46,0.18)');
+    if (W > 360) {
+      drawCircleAvatar(g, padX + 12, padY - 4, 12, dark ? 'rgba(155,178,166,0.32)' : 'rgba(24,61,46,0.18)');
+    }
     g.font = '500 11.5px GeistMono, monospace';
     g.fillStyle = dark ? 'rgba(155,178,166,0.72)' : 'rgba(105,118,110,0.78)';
     g.textAlign = 'left';
-    g.fillText(leftText, padX + 32, padY);
+    if (W > 500) g.fillText(leftText, padX + 32, padY);
     g.textAlign = 'right';
     g.fillText(rightText, W - padX, H - padY + 6);
     g.restore();
@@ -1158,9 +1174,11 @@ body.idle .hud-pills{opacity:0;pointer-events:none}
   function syncUiLayers() {
     var activeIdx = trans ? trans.to : curScene;
     hudPills.classList.toggle('dark', SCENES[activeIdx].darkHud);
-    layerSpot.classList.toggle('active', !trans && curScene === 2);
-    layerIndex.classList.toggle('active', !trans && curScene === 3);
-    layerCoda.classList.toggle('active', !trans && curScene === 4);
+    [layerSpot, layerIndex, layerCoda].forEach(function (layer, index) {
+      var active = !trans && curScene === index + 2;
+      layer.classList.toggle('active', active);
+      layer.inert = !active;
+    });
     try { history.replaceState(null, '', '#' + SCENES[activeIdx].id); } catch (e) {}
   }
 
@@ -1319,6 +1337,8 @@ body.idle .hud-pills{opacity:0;pointer-events:none}
   var wheelLock = 0;
   window.addEventListener('wheel', function (e) {
     if (overOpen || curScene === 3) return;
+    var card = e.target instanceof Element && e.target.closest('.spot-wrap');
+    if (card && card.scrollHeight > card.clientHeight) return;
     var now = performance.now();
     if (now - wheelLock < 650 || Math.abs(e.deltaY) < 18) return;
     wheelLock = now;
@@ -1353,6 +1373,8 @@ body.idle .hud-pills{opacity:0;pointer-events:none}
       return;
     }
     if (overOpen) return;
+    // Keep native keyboard activation on the focused button or link.
+    if ((k === 'Enter' || k === ' ') && e.target instanceof Element && e.target.closest('a, button')) return;
     if (k === 'ArrowRight' || k === ' ' || k === 'PageDown' || k === 'Enter') { e.preventDefault(); advance(); }
     else if (k === 'ArrowLeft' || k === 'Backspace' || k === 'PageUp') { e.preventDefault(); retreat(); }
     else if (k >= '1' && k <= '5') { s1SkippedToMotto = true; goToScene(+k - 1); }
