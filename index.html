@@ -45,6 +45,7 @@ body{
   touch-action:none;
   background:#f6f4ec;
 }
+#stage:focus-visible{outline:3px solid #58b893;outline-offset:-4px}
 #ui{position:fixed;inset:0;pointer-events:none;z-index:10}
 .hud-pills,.over,.help{pointer-events:auto}
 #ui :is(a,button):focus-visible{outline:2px solid #58b893;outline-offset:3px}
@@ -112,6 +113,8 @@ body.idle .hud-pills:not(:focus-within){opacity:0;pointer-events:none}
   display:grid;
   gap:18px;
 }
+.spot-panel{display:grid;gap:inherit;grid-template-columns:minmax(0,1fr)}
+.spot-panel:focus-visible{outline:2px solid #166b4e;outline-offset:-2px}
 .spot-tabs{display:flex;flex-wrap:wrap;gap:6px}
 .spot-tab{
   all:unset;
@@ -354,19 +357,57 @@ body.idle .hud-pills:not(:focus-within){opacity:0;pointer-events:none}
 .coda-btn:hover{border-color:#58b893;color:#58b893}
 
 /* Overview Grid (O key) — Exact The Last Boring Slide UX */
+.over:not([open]){display:none}
 .over{
-  position:absolute;
+  position:fixed;
   inset:0;
-  background:rgba(10,13,12,.96);
-  overflow:auto;
-  padding:48px max(44px,env(safe-area-inset-right,0px));
+  margin:0;
+  border:0;
+  width:100%;
+  height:100%;
+  max-width:none;
+  max-height:none;
+  background:#0b100e;
+  color:var(--text);
+  padding:0 max(6vw,env(safe-area-inset-right,0px)) 0 max(6vw,env(safe-area-inset-left,0px));
+  overflow:hidden;
   display:grid;
-  grid-template-columns:repeat(auto-fill,minmax(min(280px,100%),1fr));
-  gap:26px;
-  align-content:start;
-  z-index:40;
+  grid-template-rows:auto minmax(0,1fr);
 }
-.over button{all:unset;cursor:pointer;display:grid;gap:9px}
+.over-head{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  border-bottom:1px solid #25352e;
+  padding:max(12px,env(safe-area-inset-top,0px)) 0 12px;
+}
+.over h2{margin:0;font:600 18px/1.3 Geist,sans-serif}
+.over button{all:unset;cursor:pointer;display:grid;gap:12px}
+.over .over-close{
+  padding:9px 13px;
+  font:500 14px/1.2 Geist,sans-serif;
+  border:1px solid #405749;
+  border-radius:6px;
+}
+.over .over-close:hover{background:#19382c}
+.over-scenes{
+  display:grid;
+  overflow:auto;
+  overscroll-behavior:contain;
+  grid-template-columns:repeat(auto-fit,minmax(min(284px,100%),1fr));
+  align-content:start;
+  align-items:start;
+  gap:28px;
+  padding:24px 6px max(32px,env(safe-area-inset-bottom,0px));
+  scroll-padding:14px;
+}
+@media (min-width:1080px){
+  .over-scenes{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media (max-height:440px){
+  .over-head{padding-block:6px}
+  .over-scenes{padding-block:14px;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(186px,100%),1fr))}
+}
 .over .th{
   aspect-ratio:16/9;
   background:#151d19 center/cover;
@@ -391,6 +432,9 @@ body.idle .hud-pills:not(:focus-within){opacity:0;pointer-events:none}
   border:1px solid rgba(88,184,147,.22);
   border-radius:10px;
   padding:18px 22px;
+  max-width:calc(100vw - 32px);
+  max-height:calc(100% - 48px);
+  overflow:auto;
   display:grid;
   grid-template-columns:auto auto;
   gap:6px 22px;
@@ -424,6 +468,13 @@ body.idle .hud-pills:not(:focus-within){opacity:0;pointer-events:none}
 }
 
 [hidden]{display:none!important}
+@media (prefers-reduced-motion:reduce){
+  #ui *{transition:none!important}
+  .idx-item:hover,.idx-item:focus-within,.act-btn:hover,
+  .over button:hover .th,.over button:focus-visible .th,.over button[aria-current="true"] .th{
+    transform:none;
+  }
+}
 
 @media (max-width:920px){
   .idx-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
@@ -447,29 +498,32 @@ body.idle .hud-pills:not(:focus-within){opacity:0;pointer-events:none}
 </style>
 </head>
 <body>
+<main>
 <canvas id="stage" tabindex="0" aria-label="Ferryyer — 愿你岁岁年年，奔走在你的热爱中"></canvas>
 <div id="ui">
   <div class="hud-pills" id="hud-pills">
-    <button type="button" class="hud-pill" id="btn-prev" title="上一幕 (←)">←</button>
-    <button type="button" class="hud-pill" id="btn-next" title="下一幕 (→ / Space)">→</button>
+    <button type="button" class="hud-pill" id="btn-prev" aria-label="上一幕" title="上一幕 (←)">←</button>
+    <button type="button" class="hud-pill" id="btn-next" aria-label="下一幕" title="下一幕 (→ / Space)">→</button>
     <button type="button" class="hud-pill" id="btn-index" title="项目索引 (4)" aria-controls="layer-index">项目<span class="hud-wide"> · Projects</span></button>
-    <button type="button" class="hud-pill" id="btn-over" title="总览 (O)">O 总览</button>
-    <button type="button" class="hud-pill" id="btn-sound" title="音效开关 (M)">M 静音</button>
-    <button type="button" class="hud-pill" id="btn-help" title="快捷键 (?)">?</button>
+    <button type="button" class="hud-pill" id="btn-over" aria-controls="over-panel" aria-haspopup="dialog" aria-expanded="false" title="总览 (O)">O 总览</button>
+    <button type="button" class="hud-pill" id="btn-sound" aria-pressed="false" title="音效开关 (M)">M 静音</button>
+    <button type="button" class="hud-pill" id="btn-help" aria-label="快捷键帮助 (?)" aria-controls="help-panel" aria-expanded="false" title="快捷键 (?)">?</button>
     <a class="hud-pill" href="https://github.com/Ferryyer" target="_blank" rel="noopener">GitHub ↗</a>
   </div>
 
   <!-- Scene 03 Interactive Spotlight Layer -->
   <div class="scene-layer" id="layer-spot">
     <div class="spot-wrap interactive">
-      <div class="spot-tabs" role="tablist" id="spot-tabs"></div>
-      <div class="spot-kicker" id="spot-kicker">01 / SCIENTIFIC AI PIPELINE</div>
-      <h2 class="spot-title" id="spot-title">giwaxs-agent</h2>
-      <p class="spot-zh" id="spot-zh"></p>
-      <p class="spot-en" id="spot-en"></p>
-      <div class="spot-actions">
-        <button type="button" class="act-btn primary" id="spot-copy">$ npx skills add ...</button>
-        <a class="act-btn" id="spot-link" href="https://github.com/Ferryyer/giwaxs-agent" target="_blank" rel="noopener">源码仓库 ↗</a>
+      <div class="spot-tabs" role="tablist" id="spot-tabs" aria-label="精选项目"></div>
+      <div class="spot-panel" id="spot-panel" role="tabpanel" tabindex="0">
+        <div class="spot-kicker" id="spot-kicker">01 / SCIENTIFIC AI PIPELINE</div>
+        <h2 class="spot-title" id="spot-title">giwaxs-agent</h2>
+        <p class="spot-zh" id="spot-zh"></p>
+        <p lang="en" class="spot-en" id="spot-en"></p>
+        <div class="spot-actions">
+          <button type="button" class="act-btn primary" id="spot-copy">$ npx skills add ...</button>
+          <a class="act-btn" id="spot-link" href="https://github.com/Ferryyer/giwaxs-agent" target="_blank" rel="noopener">源码仓库 ↗</a>
+        </div>
       </div>
     </div>
   </div>
@@ -490,7 +544,7 @@ body.idle .hud-pills:not(:focus-within){opacity:0;pointer-events:none}
             <input id="idx-filter" type="search" aria-label="搜索项目或技能" aria-controls="idx-grid"
               placeholder="搜索项目或技能" autocomplete="off" spellcheck="false">
           </label>
-          <button class="idx-lang" id="idx-lang" type="button" aria-label="Show project descriptions in English">EN</button>
+          <button class="idx-lang" id="idx-lang" type="button" aria-label="EN · Show project descriptions in English">EN</button>
         </div>
       </div>
       <div class="idx-grid" id="idx-grid" aria-label="项目列表" role="region" tabindex="0">
@@ -508,17 +562,25 @@ body.idle .hud-pills:not(:focus-within){opacity:0;pointer-events:none}
     </div>
   </div>
 
-  <div class="over" id="over-panel" hidden></div>
-  <div class="help" id="help-panel" hidden>
+  <dialog class="over" id="over-panel" aria-labelledby="over-title">
+    <div class="over-head">
+      <h2 id="over-title">章节总览</h2>
+      <button id="over-close" class="over-close" type="button">关闭 ×</button>
+    </div>
+    <div class="over-scenes" id="over-scenes"></div>
+  </dialog>
+  <div class="help" id="help-panel" role="region" aria-label="快捷键" tabindex="-1" hidden>
     <b>→ / Space / Click</b><span>推进下一幕</span>
     <b>← / Backspace</b><span>返回上一幕</span>
     <b>1 – 5</b><span>直达对应章节</span>
-    <b>O</b><span>打开全屏章节总览</span>
+    <b>O / Esc</b><span>打开总览 / 关闭面板</span>
+    <b>← → / Home / End</b><span>在项目标签中切换</span>
     <b>/</b><span>在项目索引中搜索</span>
     <b>M</b><span>切换合成器微音效</span>
     <b>? / H</b><span>显示或隐藏帮助</span>
   </div>
 </div>
+</main>
 
 <dialog class="cmd-dialog" id="cmd-dialog" aria-labelledby="cmd-title" aria-describedby="cmd-hint">
   <h2 id="cmd-title">手动复制安装命令</h2>
@@ -670,6 +732,13 @@ body.idle .hud-pills:not(:focus-within){opacity:0;pointer-events:none}
   }
 
   /* Populate Scene 03 Spotlight & Scene 04 Grid */
+  var motion = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var reducedMotion = motion.matches;
+  var frameRequest = null;
+  function requestFrame() {
+    if (frameRequest === null) frameRequest = requestAnimationFrame(frame);
+  }
+
   var spotIdx = 0;
   var spotTabsEl = document.getElementById('spot-tabs');
   function selectSpot(idx) {
@@ -687,15 +756,35 @@ body.idle .hud-pills:not(:focus-within){opacity:0;pointer-events:none}
     linkEl.onclick = function (e) { e.stopPropagation(); };
     Array.from(spotTabsEl.children).forEach(function (b, i) {
       b.setAttribute('aria-selected', String(i === idx));
+      b.tabIndex = i === idx ? 0 : -1;
     });
+    var tab = spotTabsEl.children[idx];
+    document.getElementById('spot-panel').setAttribute('aria-labelledby', tab.id);
+    if (spotTabsEl.contains(document.activeElement)) tab.focus();
+    requestFrame();
   }
   PROJECTS.slice(0, 5).forEach(function (p, i) {
     var b = document.createElement('button');
     b.type = 'button';
     b.className = 'spot-tab';
+    b.id = 'spot-tab-' + i;
+    b.setAttribute('role', 'tab');
+    b.setAttribute('aria-controls', 'spot-panel');
+    b.setAttribute('aria-label', '0' + (i + 1) + ' · ' + p.name);
     b.textContent = '0' + (i + 1) + ' · ' + p.name.split('-')[0];
     b.onclick = function (e) { e.stopPropagation(); selectSpot(i); sfx('type'); };
     spotTabsEl.appendChild(b);
+  });
+  spotTabsEl.addEventListener('keydown', function (e) {
+    if (e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
+    var total = spotTabsEl.children.length;
+    var keys = { ArrowLeft: (spotIdx + total - 1) % total, ArrowRight: (spotIdx + 1) % total,
+      Home: 0, End: total - 1 };
+    if (!Object.hasOwn(keys, e.key)) return;
+    e.preventDefault();
+    e.stopPropagation();
+    selectSpot(keys[e.key]);
+    sfx('type');
   });
   selectSpot(0);
 
@@ -752,8 +841,7 @@ body.idle .hud-pills:not(:focus-within){opacity:0;pointer-events:none}
           var label = skills[i].label;
           button.textContent = english ? (label ? 'Copy ' + label : 'Copy command') :
             '复制 ' + (label || 'Skill') + ' 命令';
-          button.setAttribute('aria-label', english ? 'Copy install command for ' + skills[i].name :
-            '复制 ' + skills[i].name + ' 安装命令');
+          button.setAttribute('aria-label', button.textContent + ' · ' + skills[i].name);
         });
         if (release) release.setAttribute('aria-label', p.name + (english ? ' · Download ' : ' · 下载 ') + p.release);
       }
@@ -769,7 +857,8 @@ body.idle .hud-pills:not(:focus-within){opacity:0;pointer-events:none}
     idxEmpty.textContent = english ? 'No matches. Try another keyword or clear your search.' :
       '未找到匹配项，试试其他关键词或清空搜索。';
     idxLanguage.textContent = english ? '中文' : 'EN';
-    idxLanguage.setAttribute('aria-label', english ? '显示中文项目介绍' : 'Show project descriptions in English');
+    idxLanguage.lang = english ? 'zh-CN' : 'en';
+    idxLanguage.setAttribute('aria-label', english ? '中文 · 显示中文项目介绍' : 'EN · Show project descriptions in English');
     catalog.forEach(function (item) { item.translate(); });
   }
   idxLanguage.onclick = function () { english = !english; translateCatalog(); };
@@ -849,6 +938,7 @@ body.idle .hud-pills:not(:focus-within){opacity:0;pointer-events:none}
     });
     getAtlas('paper', DPR);
     getAtlas('dark', DPR);
+    requestFrame();
   }
   window.addEventListener('resize', resize);
   resize();
@@ -866,7 +956,13 @@ body.idle .hud-pills:not(:focus-within){opacity:0;pointer-events:none}
     g.drawImage(atlas, col * sw, tone * sh, sw, sh, Math.round(gx * DPR), Math.round(gy * DPR), sw, sh);
   }
 
+  // Canvas text and images can finish loading after a static first frame.
+  document.fonts.addEventListener('loadingdone', function () {
+    atlases = {};
+    requestFrame();
+  });
   var avatarImg = new Image();
+  avatarImg.addEventListener('load', requestFrame);
   avatarImg.src = 'data:image/jpeg;base64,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';
 
   function drawCircleAvatar(g, cx, cy, radius, ringColor) {
@@ -913,7 +1009,7 @@ body.idle .hud-pills:not(:focus-within){opacity:0;pointer-events:none}
     'Standard Self-Introduction Template'
   ];
   var s1Start = performance.now();
-  var s1SkippedToMotto = false;
+  var s1SkippedToMotto = reducedMotion;
   var s1SoundFlags = {};
 
   function renderMottoStage(g, tSec, revealP) {
@@ -1296,7 +1392,7 @@ body.idle .hud-pills:not(:focus-within){opacity:0;pointer-events:none}
   /* ==================== SCENE 05: Coda — 1.35° Tilted Sheet over Starry ASCII Cosmos ==================== */
   var codaEnterMs = 0;
   function renderScene05(g, tSec, nowMs) {
-    var elapsed = (nowMs - codaEnterMs) / 1000;
+    var elapsed = reducedMotion ? 4 : (nowMs - codaEnterMs) / 1000;
     var tiltP = easeInOutCubic(clamp((elapsed - 1.3) / 2.2, 0, 1));
 
     /* Background Starry ASCII Cosmos */
@@ -1410,9 +1506,12 @@ body.idle .hud-pills:not(:focus-within){opacity:0;pointer-events:none}
 
   function syncUiLayers() {
     var activeIdx = trans ? trans.to : curScene;
+    stage.setAttribute('aria-label', 'Ferryyer · ' + SCENES[activeIdx].title);
+    document.getElementById('btn-replay').textContent = reducedMotion ? '↺ 返回序章' : '↺ 重新播放序章';
     hudPills.classList.toggle('dark', SCENES[activeIdx].darkHud);
     [layerSpot, layerIndex, layerCoda].forEach(function (layer, index) {
       var active = !trans && curScene === index + 2;
+      if (!active && layer.contains(document.activeElement)) stage.focus({ preventScroll: true });
       layer.classList.toggle('active', active);
       layer.inert = !active;
     });
@@ -1420,10 +1519,17 @@ body.idle .hud-pills:not(:focus-within){opacity:0;pointer-events:none}
   }
 
   function goToScene(targetIdx) {
+    toggleHelp(false);
     targetIdx = clamp(targetIdx, 0, SCENES.length - 1);
     if (trans) { curScene = trans.to; trans = null; }
     if (targetIdx === curScene) { syncUiLayers(); return; }
-    if (targetIdx === 4) codaEnterMs = performance.now();
+    if (targetIdx === 4) codaEnterMs = performance.now() - (reducedMotion ? 4000 : 0);
+    if (reducedMotion) {
+      curScene = targetIdx;
+      syncUiLayers();
+      requestFrame();
+      return;
+    }
     trans = {
       from: curScene,
       to: targetIdx,
@@ -1501,27 +1607,55 @@ body.idle .hud-pills:not(:focus-within){opacity:0;pointer-events:none}
   /* ==================== Overview (O) & Help (?) Panels ==================== */
   var overPanel = document.getElementById('over-panel');
   var helpPanel = document.getElementById('help-panel');
-  var overOpen = false, helpOpen = false;
+  var overButton = document.getElementById('btn-over');
+  var helpButton = document.getElementById('btn-help');
+  var helpOpen = false, helpTrigger;
+  overPanel.addEventListener('close', function () {
+    overButton.setAttribute('aria-expanded', String(overPanel.open));
+  });
+
+  document.getElementById('over-close').onclick = function () { toggleOverview(false); };
+
+  function scenePreview(idx) {
+    // Use a consistent composition instead of stretching the current viewport.
+    var preview = document.createElement('canvas');
+    var context = preview.getContext('2d');
+    var saved = [W, H, DPR, s1SkippedToMotto];
+    try {
+      W = preview.width = 960;
+      H = preview.height = 540;
+      DPR = 1;
+      s1SkippedToMotto = true;
+      renderSceneByIndex(idx, context, 1, codaEnterMs + 4000);
+      // The spotlight and catalog labels normally live outside the canvas.
+      if (idx === 2 || idx === 3) {
+        context.fillStyle = idx === 2 ? '#166b4e' : '#79dab0';
+        context.font = '500 23px GeistMono, monospace';
+        context.fillText(idx === 2 ? '03  /  SPOTLIGHT' : '04  /  INDEX', 60, 236);
+        context.font = '700 42px Geist, sans-serif';
+        context.fillText(idx === 2 ? PROJECTS[spotIdx].name : 'Projects & Agent Skills', 60, 298, 580);
+      }
+    } finally {
+      [W, H, DPR, s1SkippedToMotto] = saved;
+    }
+    return preview.toDataURL('image/jpeg', 0.84);
+  }
 
   function toggleOverview(force) {
-    overOpen = force != null ? force : !overOpen;
-    if (overOpen) {
-      helpOpen = false; helpPanel.hidden = true;
-      overPanel.innerHTML = '';
-      var nowMs = performance.now(), tSec = nowMs / 1000;
-      var savedSkip = s1SkippedToMotto;
-      s1SkippedToMotto = true;
+    var open = force != null ? force : !overPanel.open;
+    if (open === overPanel.open) return;
+    if (open) {
+      toggleHelp(false);
+      if (trans) { curScene = trans.to; trans = null; syncUiLayers(); }
+      var chapters = document.getElementById('over-scenes');
+      chapters.replaceChildren();
       SCENES.forEach(function (sc, idx) {
-        renderSceneByIndex(idx, ctxB, tSec, nowMs - 4000);
-        var thCanvas = document.createElement('canvas');
-        thCanvas.width = 480; thCanvas.height = 270;
-        thCanvas.getContext('2d').drawImage(bufB, 0, 0, 480, 270);
         var btn = document.createElement('button');
         btn.type = 'button';
         btn.setAttribute('aria-current', String(idx === curScene));
         var th = document.createElement('div');
         th.className = 'th';
-        th.style.backgroundImage = 'url(' + thCanvas.toDataURL('image/jpeg', 0.82) + ')';
+        th.style.backgroundImage = 'url(' + scenePreview(idx) + ')';
         var cap = document.createElement('span');
         cap.textContent = sc.title;
         btn.append(th, cap);
@@ -1531,19 +1665,31 @@ body.idle .hud-pills:not(:focus-within){opacity:0;pointer-events:none}
           s1SkippedToMotto = true;
           goToScene(idx);
         };
-        overPanel.appendChild(btn);
+        chapters.appendChild(btn);
       });
-      s1SkippedToMotto = savedSkip;
-      overPanel.hidden = false;
+      overPanel.showModal();
+      var current = chapters.querySelector('[aria-current="true"]');
+      current.focus({ preventScroll: true });
+      current.scrollIntoView({ block: 'nearest' });
     } else {
-      overPanel.hidden = true;
+      overPanel.close();
     }
+    overButton.setAttribute('aria-expanded', String(open));
   }
 
   function toggleHelp(force) {
-    helpOpen = force != null ? force : !helpOpen;
-    if (helpOpen) { overOpen = false; overPanel.hidden = true; }
-    helpPanel.hidden = !helpOpen;
+    var open = force != null ? force : !helpOpen;
+    if (open === helpOpen) return;
+    if (open) {
+      toggleOverview(false);
+      helpTrigger = document.activeElement;
+    }
+    var restore = document.activeElement === helpPanel;
+    helpOpen = open;
+    helpPanel.hidden = !open;
+    helpButton.setAttribute('aria-expanded', String(open));
+    if (open) helpPanel.focus();
+    else if (restore && helpTrigger) helpTrigger.focus();
   }
 
   /* ==================== Input Listeners & Idle Cursor ==================== */
@@ -1551,14 +1697,16 @@ body.idle .hud-pills:not(:focus-within){opacity:0;pointer-events:none}
   function wakeCursor() {
     document.body.classList.remove('idle');
     clearTimeout(idleTimer);
+    if (reducedMotion) return;
     idleTimer = setTimeout(function () {
-      if (!overOpen && !helpOpen && curScene !== 2 && curScene !== 3) {
+      if (!overPanel.open && !helpOpen && curScene !== 2 && curScene !== 3) {
         document.body.classList.add('idle');
       }
     }, 2400);
   }
 
   window.addEventListener('pointermove', function (e) {
+    if (reducedMotion) return;
     pointer.x = e.clientX / Math.max(1, W);
     pointer.y = e.clientY / Math.max(1, H);
     pointer.active = 1;
@@ -1566,14 +1714,14 @@ body.idle .hud-pills:not(:focus-within){opacity:0;pointer-events:none}
   });
 
   stage.addEventListener('click', function () {
-    if (overOpen) { toggleOverview(false); return; }
+    if (overPanel.open) { toggleOverview(false); return; }
     if (helpOpen) { toggleHelp(false); return; }
     advance();
   });
 
   var wheelLock = 0;
   window.addEventListener('wheel', function (e) {
-    if (cmdDialog.open || overOpen || curScene === 3) return;
+    if (cmdDialog.open || overPanel.open || helpOpen || curScene === 3) return;
     var card = e.target instanceof Element && e.target.closest('.spot-wrap');
     if (card && card.scrollHeight > card.clientHeight) return;
     var now = performance.now();
@@ -1607,22 +1755,21 @@ body.idle .hud-pills:not(:focus-within){opacity:0;pointer-events:none}
       }
       return;
     }
-    if (k === '/' && curScene === 3 && !overOpen && !helpOpen) {
+    if (k === '/' && curScene === 3 && !overPanel.open && !helpOpen) {
       e.preventDefault(); idxFilter.focus(); idxFilter.select(); return;
     }
     if (e.target instanceof Element && idxGrid.contains(e.target) && (k === 'PageDown' || k === 'PageUp' || k === ' ')) return;
-    if (k === 'Escape') { toggleOverview(false); toggleHelp(false); return; }
+    if (k === 'Escape') {
+      if (overPanel.open || helpOpen) e.preventDefault();
+      toggleOverview(false); toggleHelp(false); return;
+    }
     if (k === 'o' || k === 'O') { toggleOverview(); return; }
     if (k === '?' || k === 'h' || k === 'H') { toggleHelp(); return; }
+    if (overPanel.open) return;
     if (k === 'm' || k === 'M') {
-      ensureAudio();
-      soundOn = !soundOn;
-      document.getElementById('btn-sound').textContent = soundOn ? 'M 音效' : 'M 静音';
-      toast(soundOn ? '微音效已开启' : '已静音', 1600);
-      if (soundOn) sfx('type');
+      document.getElementById('btn-sound').click();
       return;
     }
-    if (overOpen) return;
     // Keep native keyboard activation on the focused button or link.
     if ((k === 'Enter' || k === ' ') && e.target instanceof Element && e.target.closest('a, button')) return;
     if (k === 'ArrowRight' || k === ' ' || k === 'PageDown' || k === 'Enter') { e.preventDefault(); advance(); }
@@ -1646,11 +1793,13 @@ body.idle .hud-pills:not(:focus-within){opacity:0;pointer-events:none}
     ensureAudio();
     soundOn = !soundOn;
     this.textContent = soundOn ? 'M 音效' : 'M 静音';
+    this.setAttribute('aria-pressed', String(soundOn));
+    if (soundOn) sfx('type');
     toast(soundOn ? '微音效已开启' : '已静音', 1600);
   };
   document.getElementById('btn-replay').onclick = function (e) {
     e.stopPropagation();
-    s1SkippedToMotto = false;
+    s1SkippedToMotto = reducedMotion;
     s1SoundFlags = {};
     s1Start = performance.now();
     goToScene(0);
@@ -1674,7 +1823,26 @@ body.idle .hud-pills:not(:focus-within){opacity:0;pointer-events:none}
   }
 
   /* ==================== Main Render Loop ==================== */
+  motion.addEventListener('change', function () {
+    reducedMotion = motion.matches;
+    if (reducedMotion) {
+      s1SkippedToMotto = true;
+      pointer.active = 0;
+      if (trans) { curScene = trans.to; trans = null; }
+    }
+    if (curScene === 4) codaEnterMs = performance.now() - 4000;
+    syncUiLayers();
+    wakeCursor();
+    requestFrame();
+  });
+
   function frame(nowMs) {
+    frameRequest = null;
+    if (reducedMotion) {
+      // One settled frame per scene, selection, resize or asset change.
+      renderSceneByIndex(curScene, ctx, 1, nowMs);
+      return;
+    }
     var tSec = nowMs / 1000;
     pointer.active *= 0.95;
 
@@ -1693,9 +1861,9 @@ body.idle .hud-pills:not(:focus-within){opacity:0;pointer-events:none}
     } else {
       renderSceneByIndex(curScene, ctx, tSec, nowMs);
     }
-    requestAnimationFrame(frame);
+    requestFrame();
   }
-  requestAnimationFrame(frame);
+  requestFrame();
 })();
 </script>
 </body>
