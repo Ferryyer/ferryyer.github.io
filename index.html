@@ -311,7 +311,7 @@ body.idle .hud-pills:not(:focus-within){opacity:0;pointer-events:none}
 .idx-checksum:hover{color:#90e9c1}
 .idx-platform{color:#8ddab9;font:500 12px/1.5 GeistMono,monospace}
 .idx-example-copy{cursor:pointer;background:transparent}
-.idx-example-copy,.idx-demo,.downloads .idx-release{
+.idx-example-copy,.idx-demo,.idx-preview,.downloads .idx-release{
   display:inline-flex;
   align-items:center;
   text-decoration:none;
@@ -321,10 +321,10 @@ body.idle .hud-pills:not(:focus-within){opacity:0;pointer-events:none}
   color:#affece;
   font:500 12px/1.2 GeistMono,monospace;
 }
-.idx-demo{color:#0b1711;background:#80dbb5}
-.idx-example-copy:hover,.idx-demo:hover,.downloads .idx-release:hover{background:#a1e9cb;color:#0b1711}
+.idx-preview{color:#0b1711;background:#80dbb5}
+.idx-example-copy:hover,.idx-demo:hover,.idx-preview:hover,.downloads .idx-release:hover{background:#a1e9cb;color:#0b1711}
 .downloads .idx-release{margin-left:0}
-.downloads .idx-copy,.idx-wrap:not(.downloads) :is(.idx-meta,.idx-notes,.idx-example,.idx-demo,.idx-example-copy){display:none}
+.downloads .idx-copy,.idx-wrap:not(.downloads) :is(.idx-meta,.idx-notes,.idx-example,.idx-demo,.idx-preview,.idx-example-copy){display:none}
 .downloads .idx-item{gap:7px;padding:14px 16px}
 .downloads .idx-actions{padding-top:3px}
 .downloads .idx-desc{font-size:14px;line-height:1.5;margin-bottom:0}
@@ -724,10 +724,10 @@ body.idle .hud-pills:not(:focus-within){opacity:0;pointer-events:none}
   "sjtu-calendar-sync/v1.1.0": [
     {"name": "sjtu-calendar-sync-1.1.0.zip", "size": 34800, "sha256": "3b7eb3a5ea17df002dab6b93716717bdfbd336aed9e4cb8635e5582de4fe15ec"}
   ],
-  "sjtu-canvas-review/v1.1.0": [
-    {"name": "review-demo-1.1.0.zip", "size": 58008, "sha256": "c83d1572b6461fdf86342524abaf95ac7abb623eeb44f17516ac6fb30c144c22"},
-    {"name": "sjtu_canvas_review-1.1.0-py3-none-any.whl", "size": 46580, "sha256": "6d9dcfeb09850819b3c56a8603003b1e6f87d0941cfef153cd02b85f9dfd0ee3"},
-    {"name": "sjtu_canvas_review-1.1.0.tar.gz", "size": 54455, "sha256": "eb474779820906ba5e320d5d1894ede2aab7a9930a6ac04f0decd8b0538188c0"}
+  "sjtu-canvas-review/v1.2.0": [
+    {"name": "review-demo-1.2.0.zip", "size": 1563172, "sha256": "1c4ed5dae97318dce457432515f40a3da3eb82fad83dc38c9f61bc9f9a02b433"},
+    {"name": "sjtu_canvas_review-1.2.0-py3-none-any.whl", "size": 50822, "sha256": "c69cacdf1b68a83f4bd8eec013ac7d99409c62a7dbaf0222046dbfe3df621991"},
+    {"name": "sjtu_canvas_review-1.2.0.tar.gz", "size": 63540, "sha256": "c074dfac704518020ca8c80269b3a5751a9fed0d5dbe2dd11e02c7bd915f13bf"}
   ]
 }
 </script>
@@ -806,12 +806,12 @@ body.idle .hud-pills:not(:focus-within){opacity:0;pointer-events:none}
       zh: '整理交大 Canvas 课件和课堂字幕，生成笔记与交互式 HTML 复习页',
       en: 'Prepare course notes from SJTU Canvas slides and subtitles or build interactive KaTeX review pages.',
       download: {
-        version: 'v1.1.0',
+        version: 'v1.2.0',
         format: 'Wheel + ZIP',
         platform: 'HTML · Python 3.12+ (CLI)',
-        zh: '离线体验两讲六题。解压示例 ZIP，打开 review-demo/index.html。无需账号，也不用安装 Python。',
-        en: 'Try two lessons and six questions offline. Unzip the demo and open review-demo/index.html. No account or Python needed.',
-        demo: 'review-demo-1.1.0.zip'
+        zh: '两讲六题，可在线试学或离线打印，答案另附。解压 ZIP 后打开 review-demo/index.html。无需登录或安装 Python。',
+        en: 'Try two lessons in Chinese and print six questions with an optional answer key. For offline use, unzip and open review-demo/index.html. No account or Python needed.',
+        demo: 'review-demo-1.2.0.zip'
       } },
     { name: 'sjtu-calendar-sync', cat: 'CALDAV SYNC', art: 'lattice',
       zh: '预览优先的日程单向 iCloud / Apple Calendar / CalDAV 同步工具',
@@ -1130,7 +1130,7 @@ body.idle .hud-pills:not(:focus-within){opacity:0;pointer-events:none}
     var desc = document.createElement('p');
     desc.className = 'idx-desc';
     var actions = document.createElement('div');
-    var release, checksum, notes, demo, copyExample, verify;
+    var release, checksum, notes, preview, demo, copyExample, verify;
     actions.className = 'idx-actions';
     skills.forEach(function (skill) {
       var button = document.createElement('button');
@@ -1175,6 +1175,9 @@ body.idle .hud-pills:not(:focus-within){opacity:0;pointer-events:none}
         actions.appendChild(copyExample);
       }
       if (p.download.demo) {
+        preview = projectLink('idx-preview', '', 'demos/' + p.name + '/' + p.download.version + '/index.html');
+        preview.hreflang = 'zh-CN';
+        actions.insertBefore(preview, release);
         demo = projectLink('idx-demo', '', assetRoot + p.download.demo);
         actions.appendChild(demo);
       }
@@ -1221,6 +1224,8 @@ body.idle .hud-pills:not(:focus-within){opacity:0;pointer-events:none}
             copyExample.setAttribute('aria-label', copyExample.textContent + ' · ' + p.name);
           }
           if (demo) {
+            preview.textContent = english ? 'Try lessons (中文) ↗' : '在线试学 ↗';
+            preview.setAttribute('aria-label', preview.textContent + ' · ' + p.name);
             demo.textContent = english ? 'Demo ZIP ↓' : '示例 ZIP ↓';
             demo.title = p.name + ' · ' + version;
             demo.setAttribute('aria-label', demo.textContent + ' · ' + demo.title);

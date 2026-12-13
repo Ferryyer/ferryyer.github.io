@@ -1,0 +1,176 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="SJTU Canvas Review 中文体验课，使用虚构数据练习加权平均数与中位数，含分步例题、自测和可打印参考答案。">
+<link rel="canonical" href="https://ferryyer.github.io/demos/sjtu-canvas-review/v1.2.0/01-weighted-mean/review.html">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'self' 'unsafe-inline'; script-src 'self'; font-src 'self'; base-uri 'none'">
+<title>01 · 合并两组平均数 · 数据里的直觉</title>
+<link rel="stylesheet" href="../katex/katex.css">
+<link rel="stylesheet" href="../review.css">
+<link rel="stylesheet" href="../demo.css">
+<script src="../review.js" defer></script>
+</head>
+<body class="demo-lesson">
+<nav class="demo-links" aria-label="体验课导航">
+  <a href="../index.html">课程目录</a><a href="../02-median/review.html">下一讲 →</a>
+  <a class="demo-archive" href="https://github.com/Ferryyer/sjtu-canvas-review/releases/download/v1.2.0/review-demo-1.2.0.zip">离线 ZIP ↓</a>
+</nav>
+<header class="hero">
+  <p class="eyebrow">数据里的直觉 · 体验课 · DEMO
+    · 虚构课堂 · 2026-01-05</p>
+  <h1>01 · 合并两组平均数</h1>
+  <blockquote>两组人数 <span><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>n</mi><mn>1</mn></msub></mrow><annotation encoding="application/x-tex">n_1</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height: 0.5806em; vertical-align: -0.15em;"></span><span class="mord"><span class="mord mathnormal">n</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.3011em;"><span class="" style="top: -2.55em; margin-left: 0em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.15em;"><span class=""></span></span></span></span></span></span></span></span></span></span>、<span><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mi>n</mi><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">n_2</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height: 0.5806em; vertical-align: -0.15em;"></span><span class="mord"><span class="mord mathnormal">n</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.3011em;"><span class="" style="top: -2.55em; margin-left: 0em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.15em;"><span class=""></span></span></span></span></span></span></span></span></span></span> 不同时，先还原每组的总量，再除以总人数。</blockquote>
+  <div class="hero-meta"><span class="badge ">自编示例，无课件</span><span class="badge ">无课堂视频</span></div>
+  <div class="stats"><span class="badge ">课堂强调 1</span><span class="badge ">核心重点 1</span><span class="badge ">关键例题 1</span><span class="badge ">易错项 1</span><span class="badge ">自测题 3</span></div>
+  <div class="mastery">
+    <label id="mastery-count" for="mastery-progress" aria-live="polite">已掌握 0 / 2 项</label>
+    <progress id="mastery-progress" max="2" value="0"></progress>
+  </div>
+</header>
+
+<div class="toolbar" role="region" aria-label="复习控制">
+  <div class="modes" role="group" aria-label="复习模式">
+    <button type="button" data-mode="all" aria-pressed="true">全部</button>
+    <button type="button" data-mode="core" aria-pressed="false">核心</button>
+    <button type="button" data-mode="teacher" aria-pressed="false">老师强调</button>
+    <button type="button" data-mode="practice" aria-pressed="false">例题练习</button>
+    <button type="button" data-mode="quiz" aria-pressed="false">考前自测</button>
+  </div>
+  <input id="search-input" type="search" aria-label="搜索复习内容" placeholder="搜索复习内容">
+  <button type="button" id="toggle-all-steps">折叠全部例题步骤</button>
+  <div class="print-tools">
+    <button type="button" id="print-review">打印 / 导出 PDF</button>
+    <label><input id="print-with-answers" type="checkbox" autocomplete="off" aria-controls="print-answer-key"> 附自测答案</label>
+  </div>
+  <button type="button" id="toc-toggle" aria-controls="review-toc" aria-expanded="false">目录</button>
+</div>
+
+
+<div class="layout">
+  <nav id="review-toc" class="sidebar" aria-label="本讲目录"><a href="#sec-overview">考情总览与知识主线</a><a href="#sec-teacher">老师课堂强调与考情分流</a><a href="#sec-core">核心重点与推导骨架</a><a href="#sec-examples">关键例题分步精讲</a><a href="#sec-pitfalls">高频易错对照清单</a><a href="#sec-quiz">考前交互自测</a></nav>
+  <main class="paper">
+    <p id="search-empty" role="status" hidden="">没有找到匹配的复习内容。</p>
+    <section id="sec-overview"><h2>考情总览与知识主线</h2><div class="review-card"><p>两个读书小组的人数不同。要算<strong>每人平均</strong>读了几页，人数多的组应占更大比重。</p><ol class="flow"><li><div class="flow-node"><strong>看单位</strong>求每人平均页数，观察单位是人。</div></li><li><span class="flow-arrow" aria-hidden="true">→</span><div class="flow-node"><strong>还原总量</strong>组均值乘组人数，得到组内总页数。</div></li><li><span class="flow-arrow" aria-hidden="true">→</span><div class="flow-node"><strong>核对范围</strong>合并均值应处在两个组均值之间。</div></li></ol></div></section><section id="sec-teacher"><h2>老师课堂强调与考情分流</h2>
+<article class="review-card" data-category="hidden_condition">
+  <h3>平均的是人，还是小组？</h3>
+  <div class="card-meta"><span class="badge kind">隐含条件/推导关键</span><span class="badge citation">虚构课堂 · 观察单位</span></div>
+  <p>求每人的平均数时，每个人有一票。直接平均两个组均值会给每个小组一票。</p>
+  <blockquote>假设每个人只参加一个小组，两个小组记录的是同一天的阅读量。</blockquote>
+</article>
+</section><section id="sec-core"><h2>核心重点与推导骨架</h2>
+<article class="review-card" data-priority="must_know">
+  <h3>加权平均数</h3>
+  <div class="card-meta">
+    <span class="badge kind">必考核心</span><span class="badge citation">自编推导 · 从总量出发</span>
+    <label class="mastery-check"><input type="checkbox" data-mastery="knowledge:weighted"> 已掌握</label>
+  </div>
+  <div class="box-grid">
+    <div class="box intuition"><h4>直觉与动机</h4>把每组的均值想象成组里每个人都读了这么多页，总页数不变。</div>
+    <div class="box theorem"><h4>核心定义与公式</h4>用 <span><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover accent="true"><mi>x</mi><mo>ˉ</mo></mover><mn>1</mn></msub></mrow><annotation encoding="application/x-tex">\bar{x}_1</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height: 0.7178em; vertical-align: -0.15em;"></span><span class="mord"><span class="mord katex-accent"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height: 0.5678em;"><span class="" style="top: -3em;"><span class="pstrut" style="height: 3em;"></span><span class="mord mathnormal">x</span></span><span class="" style="top: -3em;"><span class="pstrut" style="height: 3em;"></span><span class="accent-body" style="left: -0.2222em;"><span class="mord">ˉ</span></span></span></span></span></span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.3011em;"><span class="" style="top: -2.55em; margin-left: 0em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.15em;"><span class=""></span></span></span></span></span></span></span></span></span></span>、<span><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML"><semantics><mrow><msub><mover accent="true"><mi>x</mi><mo>ˉ</mo></mover><mn>2</mn></msub></mrow><annotation encoding="application/x-tex">\bar{x}_2</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height: 0.7178em; vertical-align: -0.15em;"></span><span class="mord"><span class="mord katex-accent"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height: 0.5678em;"><span class="" style="top: -3em;"><span class="pstrut" style="height: 3em;"></span><span class="mord mathnormal">x</span></span><span class="" style="top: -3em;"><span class="pstrut" style="height: 3em;"></span><span class="accent-body" style="left: -0.2222em;"><span class="mord">ˉ</span></span></span></span></span></span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.3011em;"><span class="" style="top: -2.55em; margin-left: 0em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.15em;"><span class=""></span></span></span></span></span></span></span></span></span></span> 表示两组各自的均值。合并均值等于两组总量之和除以总人数。<span><span class="katex-display"><span class="katex"><span class="katex-mathml"><math xmlns="http://www.w3.org/1998/Math/MathML" display="block"><semantics><mrow><mover accent="true"><mi>x</mi><mo>ˉ</mo></mover><mo>=</mo><mfrac><mrow><msub><mi>n</mi><mn>1</mn></msub><msub><mover accent="true"><mi>x</mi><mo>ˉ</mo></mover><mn>1</mn></msub><mo>+</mo><msub><mi>n</mi><mn>2</mn></msub><msub><mover accent="true"><mi>x</mi><mo>ˉ</mo></mover><mn>2</mn></msub></mrow><mrow><msub><mi>n</mi><mn>1</mn></msub><mo>+</mo><msub><mi>n</mi><mn>2</mn></msub></mrow></mfrac></mrow><annotation encoding="application/x-tex">\bar{x}=\frac{n_1\bar{x}_1+n_2\bar{x}_2}{n_1+n_2}</annotation></semantics></math></span><span class="katex-html" aria-hidden="true"><span class="katex-base"><span class="katex-strut" style="height: 0.5678em;"></span><span class="mord katex-accent"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height: 0.5678em;"><span class="" style="top: -3em;"><span class="pstrut" style="height: 3em;"></span><span class="mord mathnormal">x</span></span><span class="" style="top: -3em;"><span class="pstrut" style="height: 3em;"></span><span class="accent-body" style="left: -0.2222em;"><span class="mord">ˉ</span></span></span></span></span></span></span><span class="mspace" style="margin-right: 0.2778em;"></span><span class="mrel">=</span><span class="mspace" style="margin-right: 0.2778em;"></span></span><span class="katex-base"><span class="katex-strut" style="height: 2.0963em; vertical-align: -0.836em;"></span><span class="mord"><span class="mopen nulldelimiter"></span><span class="mfrac"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 1.2603em;"><span class="" style="top: -2.314em;"><span class="pstrut" style="height: 3em;"></span><span class="mord"><span class="mord"><span class="mord mathnormal">n</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.3011em;"><span class="" style="top: -2.55em; margin-left: 0em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.15em;"><span class=""></span></span></span></span></span></span><span class="mspace" style="margin-right: 0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right: 0.2222em;"></span><span class="mord"><span class="mord mathnormal">n</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.3011em;"><span class="" style="top: -2.55em; margin-left: 0em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.15em;"><span class=""></span></span></span></span></span></span></span></span><span class="" style="top: -3.23em;"><span class="pstrut" style="height: 3em;"></span><span class="frac-line" style="border-bottom-width: 0.04em;"></span></span><span class="" style="top: -3.677em;"><span class="pstrut" style="height: 3em;"></span><span class="mord"><span class="mord"><span class="mord mathnormal">n</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.3011em;"><span class="" style="top: -2.55em; margin-left: 0em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.15em;"><span class=""></span></span></span></span></span></span><span class="mord"><span class="mord katex-accent"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height: 0.5678em;"><span class="" style="top: -3em;"><span class="pstrut" style="height: 3em;"></span><span class="mord mathnormal">x</span></span><span class="" style="top: -3em;"><span class="pstrut" style="height: 3em;"></span><span class="accent-body" style="left: -0.2222em;"><span class="mord">ˉ</span></span></span></span></span></span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.3011em;"><span class="" style="top: -2.55em; margin-left: 0em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">1</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.15em;"><span class=""></span></span></span></span></span></span><span class="mspace" style="margin-right: 0.2222em;"></span><span class="mbin">+</span><span class="mspace" style="margin-right: 0.2222em;"></span><span class="mord"><span class="mord mathnormal">n</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.3011em;"><span class="" style="top: -2.55em; margin-left: 0em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.15em;"><span class=""></span></span></span></span></span></span><span class="mord"><span class="mord katex-accent"><span class="vlist-t"><span class="vlist-r"><span class="vlist" style="height: 0.5678em;"><span class="" style="top: -3em;"><span class="pstrut" style="height: 3em;"></span><span class="mord mathnormal">x</span></span><span class="" style="top: -3em;"><span class="pstrut" style="height: 3em;"></span><span class="accent-body" style="left: -0.2222em;"><span class="mord">ˉ</span></span></span></span></span></span></span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height: 0.3011em;"><span class="" style="top: -2.55em; margin-left: 0em; margin-right: 0.05em;"><span class="pstrut" style="height: 2.7em;"></span><span class="katex-sizing reset-size6 size3 mtight"><span class="mord mtight">2</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.15em;"><span class=""></span></span></span></span></span></span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height: 0.836em;"><span class=""></span></span></span></span></span><span class="mclose nulldelimiter"></span></span></span></span></span></span></span></div>
+    <div class="box derivation"><h4>推导脉络</h4><ul><li>人数已知且均值未舍入时，可以精确还原组内总量。</li><li>各组互不重叠，组内总量和人数可以分别相加。</li></ul><ol class="flow"><li><div class="flow-node"><strong>分子</strong>把两个小组的阅读页数相加。</div></li><li><span class="flow-arrow" aria-hidden="true">→</span><div class="flow-node"><strong>分母</strong>把两个小组的人数相加。</div></li></ol></div>
+  </div>
+  <p class="takeaway"><strong>一句话结论</strong>　每组人数占总人数的比例就是这个组的权重。</p>
+</article>
+</section><section id="sec-examples"><h2>关键例题分步精讲</h2>
+<article class="review-card worked-example">
+  <h3>六个人平均读了几页？</h3>
+  <div class="card-meta">
+    <span class="badge difficulty">基础</span><span class="badge citation">自编数据 · 两个读书小组</span>
+    <label class="mastery-check"><input type="checkbox" data-mastery="example:reading"> 已刷通</label>
+  </div>
+  <div class="box example"><h4>题目</h4>甲组 2 人，人均读 6 页。乙组 4 人，人均读 12 页。六人合计，人均读多少页？</div>
+  <p class="strategy"><strong>破题思路</strong>　先算总页数，再算每人平均页数。</p>
+  <button class="step-toggle" type="button">遮住步骤自己做</button>
+
+<details class="step-item" open="">
+  <summary>求总页数</summary>
+  <div class="step-body">
+    <p>2 × 6 + 4 × 12 = 12 + 48 = 60 页。</p>
+    <div class="step-why"><strong>为什么这样做</strong>　两组人数不同，均值要先乘各自的人数。</div>
+  </div>
+</details>
+
+<details class="step-item" open="">
+  <summary>除以人数</summary>
+  <div class="step-body">
+    <p>60 ÷ (2 + 4) = <strong>10 页</strong>。</p>
+    <div class="step-why"><strong>为什么这样做</strong>　求的是六个人的平均阅读量。</div>
+  </div>
+</details>
+
+<details class="step-item" open="">
+  <summary>验算</summary>
+  <div class="step-body">
+    <p>10 介于 6 和 12 之间，而且更靠近 12。</p>
+    <div class="step-why"><strong>为什么这样做</strong>　乙组有四人，占总人数的三分之二。</div>
+  </div>
+</details>
+
+
+<div class="table-scroll">
+  <table>
+    <caption>解法对比 · 还原总量与直接加权得到同一个结果。</caption>
+    <thead><tr><th scope="col">解法</th><th scope="col">优点</th><th scope="col">代价</th><th scope="col">适用条件</th></tr></thead>
+    <tbody><tr><th scope="row">还原总量</th><td>便于检查单位</td><td>需知道人数</td><td>给出每组人数和均值</td></tr><tr><th scope="row">直接加权</th><td>只需人数比例</td><td>容易配错权重</td><td>只给出人数比和均值</td></tr></tbody>
+  </table>
+</div>
+
+  <div class="example-pitfalls"><h4>本题易错点</h4><ul><li>直接计算 (6 + 12) ÷ 2 会得到 9 页，低估了人数较多的乙组的贡献。</li></ul></div>
+</article>
+</section><section id="sec-pitfalls"><h2>高频易错对照清单</h2>
+<article class="review-card">
+  <h3>忽略均值的舍入</h3>
+  <div class="card-meta"><span class="badge citation">自编提醒 · 精度</span></div>
+  <div class="contrast">
+    <div class="box wrong"><h4>常见误区</h4>题目只给四舍五入后的组均值，也能精确还原每组总量。</div>
+    <div class="box right"><h4>正确做法</h4>舍入后的组均值通常只能给出近似总量。需要精确结果时应索取未舍入数据。</div>
+  </div>
+</article>
+</section><section id="sec-quiz"><h2>考前交互自测</h2><p id="quiz-score" role="status" data-no-highlight=""></p>
+<article class="review-card" aria-labelledby="review-question-1" data-answer-index="1">
+  <h3 id="review-question-1">1. 甲组 2 人，人均 6 页。乙组 4 人，人均 12 页。合并后人均多少页？</h3><div class="card-meta"><span class="badge citation">自编练习 · 例题回顾</span></div>
+  <div class="quiz-options" role="group" aria-label="单选选项"><div><button type="button" aria-pressed="false">9 页</button><span class="print-option" data-no-highlight="">（1）9 页</span></div><div><button type="button" aria-pressed="false">10 页</button><span class="print-option" data-no-highlight="">（2）10 页</span></div><div><button type="button" aria-pressed="false">12 页</button><span class="print-option" data-no-highlight="">（3）12 页</span></div></div>
+  <div class="quiz-feedback box" role="status" hidden="">
+    <strong data-no-highlight=""></strong>　六人共读 60 页，60 ÷ 6 = 10。
+  </div>
+</article>
+
+<article class="review-card" aria-labelledby="review-question-2" data-answer-index="0">
+  <h3 id="review-question-2">2. 两组均值不同，什么时候能直接把两个均值相加除以二？</h3><div class="card-meta"><span class="badge citation">自编练习 · 权重</span></div>
+  <div class="quiz-options" role="group" aria-label="单选选项"><div><button type="button" aria-pressed="false">两组人数相同</button><span class="print-option" data-no-highlight="">（1）两组人数相同</span></div><div><button type="button" aria-pressed="false">两组总页数相同</button><span class="print-option" data-no-highlight="">（2）两组总页数相同</span></div><div><button type="button" aria-pressed="false">两组人数均为偶数</button><span class="print-option" data-no-highlight="">（3）两组人数均为偶数</span></div></div>
+  <div class="quiz-feedback box" role="status" hidden="">
+    <strong data-no-highlight=""></strong>　只有人数相同时，两组的权重才各占一半。
+  </div>
+</article>
+
+<article class="review-card" aria-labelledby="review-question-3">
+  <h3 id="review-question-3">3. 甲乙人数比为 3 比 1，两组人均分别为 8 页和 16 页。只知道比例，能算出合并均值吗？</h3><div class="card-meta"><span class="badge citation">自编练习 · 人数比</span></div>
+  <div class="answer-space" aria-hidden="true"></div>
+  <div class="quiz-actions"><button type="button" data-reveal="提示" aria-controls="review-question-3-hint" aria-expanded="false">查看提示</button> <button type="button" data-reveal="标准解析" aria-controls="review-question-3-answer" aria-expanded="false">查看标准解析</button></div>
+  <div id="review-question-3-hint" class="quiz-reveal box" hidden=""><strong>提示</strong>　把总人数看作四等份。</div><div id="review-question-3-answer" class="quiz-reveal box" hidden=""><strong>标准解析</strong>　可以。每四份人数中，三份对应 8 页，一份对应 16 页。合并均值为 (3 × 8 + 16) ÷ 4 = 10 页。</div>
+</article>
+</section>
+  </main>
+</div>
+
+<div id="hl-toolbar" role="toolbar" aria-label="文本标注" hidden="">
+  <button type="button" data-color="yellow" aria-label="用暖黄色标注">暖黄</button>
+  <button type="button" data-color="teal" aria-label="用浅青色标注">浅青</button>
+  <button type="button" data-color="coral" aria-label="用珊瑚色标注">珊瑚</button>
+  <button type="button" id="hl-clear">清除全部标注</button>
+</div>
+
+
+<aside id="print-answer-key" hidden="" aria-labelledby="print-answers-title">
+  <h2 id="print-answers-title">自测参考答案</h2>
+  <p>01 · 合并两组平均数</p>
+  <article class="review-card"><h3>第 1 题 · 选项 2</h3><p><strong>10 页</strong></p><p>六人共读 60 页，60 ÷ 6 = 10。</p></article><article class="review-card"><h3>第 2 题 · 选项 1</h3><p><strong>两组人数相同</strong></p><p>只有人数相同时，两组的权重才各占一半。</p></article><article class="review-card"><h3>第 3 题 · 简答</h3><p>可以。每四份人数中，三份对应 8 页，一份对应 16 页。合并均值为 (3 × 8 + 16) ÷ 4 = 10 页。</p></article>
+</aside>
+<footer class="demo-footer">
+  <a href="../index.html">体验课目录</a>
+  <a href="https://github.com/Ferryyer/sjtu-canvas-review/tree/v1.2.0">SJTU Canvas Review · v1.2.0</a>
+</footer>
+</body>
+</html>

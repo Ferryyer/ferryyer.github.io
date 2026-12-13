@@ -1,0 +1,65 @@
+.demo-links,
+.demo-footer {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .4rem 1.25rem;
+  padding: .65rem max(1rem, calc((100% - 1200px) / 2));
+  font-size: .93rem;
+}
+.demo-links {
+  color: var(--paper);
+  background: var(--navy-deep);
+  border-bottom: 1px solid #315061;
+}
+.demo-links a, .demo-footer a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 42px;
+  text-underline-offset: .2em;
+}
+.demo-links a { color: inherit; }
+.demo-links a:focus-visible { outline-color: #fff; }
+.demo-links .demo-archive {
+  margin-left: auto;
+  padding-inline: .9rem;
+  border-radius: .5rem;
+  text-decoration: none;
+  color: var(--navy-deep);
+  background: #acedd4;
+  font-weight: 600;
+}
+.demo-archive:hover { background: #eefcf6; }
+.demo-intro { max-width: 34em; margin-top: 1rem; color: #e1efef; }
+.demo-footer { justify-content: space-between; border-top: 1px solid var(--line); }
+.demo-index .hero { padding-inline: max(1rem, calc((100% - 960px) / 2)); }
+.demo-index .demo-links,
+.demo-index .demo-footer { padding-inline: max(1rem, calc((100% - 960px) / 2)); }
+.demo-index .index-paper { padding: 0; background: none; box-shadow: none; }
+.demo-index .index-card {
+  position: relative;
+  padding: clamp(1.1rem, 3vw, 1.65rem);
+  background: var(--paper);
+}
+.index-card h3 a::after { position: absolute; inset: 0; content: ""; }
+.index-card:focus-within, .index-card:hover { border-color: var(--teal); }
+.index-card time { color: var(--muted); font-size: .9rem; }
+@media screen and (min-width: 760px) {
+  .demo-index .index-paper {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 1rem;
+  }
+  .demo-index .index-paper h2 { grid-column: 1 / -1; margin: 0; }
+  .demo-index .index-card { margin: 0; display: flex; flex-direction: column; }
+  .index-card p { margin-bottom: 1.25rem; }
+  .index-card .stats { margin-top: auto; }
+}
+@media (max-width: 380px) {
+  .demo-links { gap: .25rem .75rem; font-size: .86rem; }
+  .demo-links .demo-archive { padding-inline: .65rem; }
+}
+@media print {
+  .demo-links, .demo-footer, .demo-intro { display: none; }
+}
+.index-card p, .demo-intro { text-wrap: pretty; }
