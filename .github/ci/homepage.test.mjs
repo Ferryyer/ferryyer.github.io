@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
+import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 
 const homepage = new URL('../../index.html?headless&skip#index', import.meta.url);
@@ -16,7 +17,7 @@ const releases = new Map([
   ['gpu-queue', 'v2.0.2023'],
   ['info-radar', 'v1.2.0'],
   ['session-reader', 'v0.3.1'],
-  ['sjtu-canvas-review', 'v1.1.0'],
+  ['sjtu-canvas-review', 'v1.2.0'],
   ['sjtu-calendar-sync', 'v1.1.0'],
   ['ees-stay-monitor-skill', 'v1.1.0'],
   ['qrwatch', 'v0.2.0'],
@@ -411,9 +412,14 @@ test('downloads show official release links, prerequisites, examples and a versi
   }
   const demo = page.getByRole('link', { name: /Demo ZIP/ });
   assert.equal(await demo.getAttribute('href'),
-    'https://github.com/Ferryyer/sjtu-canvas-review/releases/download/v1.1.0/review-demo-1.1.0.zip');
+    'https://github.com/Ferryyer/sjtu-canvas-review/releases/download/v1.2.0/review-demo-1.2.0.zip');
   assert.equal(await demo.getAttribute('rel'), 'noopener');
   await demo.click({ trial: true });
+  const preview = page.getByRole('link', { name: /Try lessons/ });
+  assert.equal(await preview.getAttribute('href'), 'demos/sjtu-canvas-review/v1.2.0/index.html');
+  assert.equal(await preview.getAttribute('hreflang'), 'zh-CN');
+  assert.equal(await preview.getAttribute('rel'), 'noopener');
+  await preview.click({ trial: true });
   for (const [width, height] of [[320, 568], [568, 320], [768, 1024], [1366, 768]]) {
     await page.setViewportSize({ width, height });
     for (let i = 0; i < 2; i++) {
@@ -443,6 +449,7 @@ test('downloads show official release links, prerequisites, examples and a versi
   assert.equal(await search.inputValue(), '离线 六题');
   assert.match(await visible.locator('.idx-notes').innerText(), /review-demo\/index\.html/);
   assert.equal(await page.getByRole('link', { name: /示例 ZIP/ }).count(), 1);
+  assert.equal(await page.getByRole('link', { name: /在线试学/ }).count(), 1);
   await search.fill('PaperQuay');
   assert.equal(await visible.count(), 0);
   assert.ok(await page.locator('#idx-empty').isVisible());
@@ -478,7 +485,7 @@ test('language and download routes survive history navigation without putting se
   await page.locator('#btn-index').click();
   assert.ok(page.url().endsWith('#index/en'));
   assert.equal(await page.locator('.idx-copy:visible').count(), 14);
-  assert.equal(await page.locator('.idx-example:visible, .idx-demo:visible, .idx-checksum:visible').count(), 0);
+  assert.equal(await page.locator('.idx-example:visible, .idx-demo:visible, .idx-preview:visible, .idx-checksum:visible').count(), 0);
   assert.equal(await page.locator('.idx-release[href$="/latest"]:visible').count(), downloads.length);
   await page.evaluate(() => { location.hash = 'downloads/unsupported'; });
   await page.waitForURL('**#index/en');
@@ -671,4 +678,61 @@ test('manual checks remain available without Web Crypto and scene shortcuts stay
   await dialog.waitFor({ state: 'hidden' });
   await page.locator('.idx-copy:visible').first().waitFor();
   assert.equal(await page.locator('.idx-verify:visible').count(), 0);
+});
+
+test('the Chinese lesson preview works offline with local assets and separate practice state', async t => {
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport: { width: 360, height: 740 }, reducedMotion: 'reduce' });
+  page.setDefaultTimeout(7000);
+  const errors = [];
+  const base = '/demos/sjtu-canvas-review/' + releases.get('sjtu-canvas-review') + '/';
+  page.on('pageerror', error => errors.push(error.message));
+  page.on('console', msg => { if (msg.type() === 'error') errors.push(msg.text()); });
+  await page.route('**/*', route => {
+    const url = new URL(route.request().url());
+    if (url.origin !== 'https://example.test' || !url.pathname.startsWith(base)) {
+      errors.push(url.href);
+      return route.abort();
+    }
+    return route.fulfill({ path: fileURLToPath(new URL('../..' + url.pathname, import.meta.url)) });
+  });
+  await page.goto('https://example.test' + base + 'index.html');
+  const chapter = page.locator('.index-card a');
+  assert.equal(await chapter.count(), 2);
+  assert.equal(await page.locator('script').count(), 0);
+  assert.equal(await page.locator('.demo-archive').getAttribute('href'),
+    'https://github.com/Ferryyer/sjtu-canvas-review/releases/download/v1.2.0/review-demo-1.2.0.zip');
+  await chapter.first().click();
+  for (const [index, count] of [5, 7].entries()) {
+    await page.locator('#quiz-score').filter({ hasText: /已答 0/ }).waitFor();
+    assert.equal(await page.locator('main #sec-quiz article').count(), 3);
+    assert.equal(await page.locator('math').count(), count);
+    assert.equal(await page.locator('.katex-error').count(), 0);
+    await page.evaluate(() => document.fonts.ready);
+    assert.ok(await page.evaluate(() => [...document.fonts].some(
+      font => font.family.startsWith('KaTeX') && font.status === 'loaded'
+    )));
+    for (const width of [320, 540, 1024]) {
+      await page.setViewportSize({ width, height: 760 });
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    }
+    const mastery = page.locator('[data-mastery]').first();
+    assert.equal(await mastery.isChecked(), false);
+    await mastery.check();
+    const question = page.locator('[data-answer-index]').first();
+    await question.locator('button').nth(Number(await question.getAttribute('data-answer-index'))).click();
+    assert.match(await question.locator('.quiz-feedback').innerText(), /回答正确/);
+    await page.locator('#print-with-answers').check();
+    await page.emulateMedia({ media: 'print' });
+    assert.equal(await page.locator('#print-answer-key').isVisible(), true);
+    assert.equal(await question.locator('.quiz-feedback').isVisible(), false);
+    await page.emulateMedia({ media: 'screen' });
+    assert.equal(await page.locator('#print-answer-key').isVisible(), false);
+    await page.getByRole('link', { name: index ? /上一讲/ : /下一讲/ }).click();
+  }
+  assert.ok(await page.locator('[data-mastery]').first().isChecked());
+  await page.getByRole('link', { name: '课程目录', exact: true }).click();
+  assert.equal(await chapter.count(), 2);
+  assert.deepEqual(errors, []);
 });
