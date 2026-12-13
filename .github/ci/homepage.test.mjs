@@ -1,4 +1,6 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import { chromium } from 'playwright-core';
 
@@ -510,4 +512,163 @@ test('download examples copy intact on small screens and retain manual fallback'
   await page.locator('#idx-mode').click();
   await page.locator('.idx-copy:visible').first().waitFor();
   assert.equal(await copy.count(), 0);
+});
+
+const packagePage = new URL('../../index.html?headless&skip#downloads/en', import.meta.url);
+
+test('every download lists only files from its pinned release', async t => {
+  const page = await scenePage(t, { width: 320, height: 568 });
+  await page.goto(packagePage.href);
+  const files = JSON.parse(await page.locator('#release-files').textContent());
+  assert.deepEqual(Object.keys(files).sort(), [...releases].map(([p, v]) => p + '/' + v).sort());
+  const digests = new Set();
+  for (const [name, tag] of releases) {
+    const list = files[name + '/' + tag];
+    const check = page.getByRole('button', { name: 'Check file · ' + name + ' · ' + tag });
+    assert.ok(list.length);
+    for (const file of list) {
+      assert.match(file.name, /^[a-zA-Z0-9_.+-]+\.(?:whl|zip|tar\.gz|dmg)$/);
+      assert.ok(Number.isSafeInteger(file.size) && file.size > 0 && file.size <= 64 * 1024 * 1024);
+      assert.match(file.sha256, /^[0-9a-f]{64}$/);
+      assert.ok(!digests.has(file.sha256));
+      digests.add(file.sha256);
+    }
+    await check.press('Enter');
+    const dialog = page.getByRole('dialog', { name: 'Check a download' });
+    await dialog.waitFor();
+    assert.equal(await dialog.locator('#verify-project').textContent(), name + ' · ' + tag);
+    assert.deepEqual(await dialog.locator('code').allTextContents(), list.map(item => item.name));
+    assert.equal(await dialog.locator('#verify-checksum').getAttribute('href'),
+      'https://github.com/Ferryyer/' + name + '/releases/download/' + tag + '/SHA256SUMS');
+    assert.ok(await dialog.evaluate(d => d.scrollWidth === d.clientWidth));
+    await page.keyboard.press('Escape');
+    await dialog.waitFor({ state: 'hidden' });
+    assert.ok(await check.evaluate(button => button === document.activeElement));
+  }
+  assert.equal(digests.size, 15);
+  await page.locator('#idx-mode').click();
+  await page.locator('.idx-copy:visible').first().waitFor();
+  assert.equal(await page.locator('.idx-verify:visible').count(), 0);
+});
+
+async function fixturePage(t) {
+  // Exercise native Web Crypto with tiny synthetic files without contacting GitHub.
+  const page = await scenePage(t, { width: 320, height: 320 });
+  const source = await readFile(packagePage, 'utf8');
+  const section = /(<script id="release-files" type="application\/json">)([\s\S]+?)(<\/script>)/;
+  const groups = JSON.parse(source.match(section)[2]);
+  const key = 'session-reader/' + releases.get('session-reader');
+  groups[key] = ['abc', 'xyz'].map(text => ({
+    name: 'synthetic-example-package-for-compact-screens-' + text + '.zip', size: 3, sha256: createHash('sha256').update(text).digest('hex'),
+  }));
+  const body = source.replace(section, (_, open, data, close) => open + JSON.stringify(groups) + close);
+  await page.route('https://example.org/index.html*', route => route.fulfill({ contentType: 'text/html', body }));
+  await page.goto('https://example.org/index.html?headless&skip#downloads/en');
+  const check = page.getByRole('button', { name: /Check file · session-reader/ });
+  await check.press('Enter');
+  const input = page.locator('#verify-input');
+  const result = page.locator('#verify-result');
+  const select = text => input.setInputFiles({
+    name: 'personal-file.tmp', mimeType: 'application/octet-stream', buffer: Buffer.from(text),
+  });
+  const state = status => page.locator('#verify-result[data-state="' + status + '"]').waitFor({ state: 'attached' });
+  return { page, check, input, result, select, state };
+}
+
+test('local verification ignores file names, checks size before reading and never sends the selection', async t => {
+  const { page, select, state, input, result } = await fixturePage(t);
+  const requests = [];
+  page.on('request', request => requests.push(request.url()));
+  await page.evaluate(() => {
+    window.reads = 0;
+    const read = File.prototype.arrayBuffer;
+    File.prototype.arrayBuffer = function () { window.reads++; return read.call(this); };
+  });
+  await select('different size');
+  await state('size');
+  assert.equal(await page.evaluate(() => window.reads), 0);
+  await select('abX');
+  await state('mismatch');
+  const pending = page.waitForEvent('filechooser');
+  await page.getByRole('button', { name: 'Choose file' }).click();
+  await (await pending).setFiles({ name: 'renamed', mimeType: 'text/plain', buffer: Buffer.from('xyz') });
+  await state('match');
+  assert.match(await result.innerText(), /xyz\.zip/);
+  assert.ok(await result.evaluate(el => {
+    const frame = el.closest('.verify-body').getBoundingClientRect();
+    const box = el.getBoundingClientRect();
+    return box.top >= frame.top && box.bottom <= frame.bottom;
+  }));
+  assert.equal(await input.evaluate(element => element.files.length), 0);
+  assert.doesNotMatch(await page.locator('#verify-dialog').innerText(), /personal-file|renamed/);
+  assert.equal(await page.evaluate(() => window.reads), 2);
+  assert.deepEqual(requests, []);
+});
+
+test('a late read cannot replace a newer result or outlive the dialog', async t => {
+  const { page, select, state, result, check } = await fixturePage(t);
+  await page.evaluate(() => {
+    window.read = File.prototype.arrayBuffer;
+    File.prototype.arrayBuffer = function () {
+      return new Promise(resolve => { window.finish = () => resolve(window.read.call(this)); });
+    };
+  });
+  await select('xyz');
+  await state('busy');
+  await page.evaluate(() => {
+    window.deferred = window.finish;
+    File.prototype.arrayBuffer = window.read;
+  });
+  await select('abc');
+  await state('match');
+  await page.evaluate(() => window.deferred());
+  await paintsAfterFrames(page);
+  assert.match(await result.innerText(), /abc\.zip/);
+
+  await page.evaluate(() => {
+    File.prototype.arrayBuffer = () => new Promise((resolve, reject) => {
+      window.fail = () => reject(new Error('private path'));
+    });
+  });
+  await select('abc');
+  await state('busy');
+  await page.keyboard.press('Escape');
+  await check.press('Enter');
+  await state('idle');
+  await page.evaluate(() => window.fail());
+  await paintsAfterFrames(page);
+  assert.equal(await result.textContent(), '');
+  await select('abc');
+  await state('busy');
+  await page.evaluate(() => window.fail());
+  await state('error');
+  assert.doesNotMatch(await result.innerText(), /private path/);
+  await page.evaluate(() => { File.prototype.arrayBuffer = window.read; });
+  await select('abc');
+  await state('match');
+});
+
+test('manual checks remain available without Web Crypto and scene shortcuts stay in the background', async t => {
+  const page = await scenePage(t, { width: 320, height: 320 });
+  await page.addInitScript(() => Object.defineProperty(crypto, 'subtle', { value: undefined }));
+  await page.goto(new URL('../../index.html?headless&skip#downloads', import.meta.url).href);
+  const check = page.getByRole('button', { name: /核验文件 · sjtu-canvas-review/ });
+  await check.press('Enter');
+  const dialog = page.getByRole('dialog', { name: '核验下载文件' });
+  await dialog.waitFor();
+  assert.equal(await dialog.locator('#verify-choose').isVisible(), false);
+  assert.match(await dialog.getByRole('status').textContent(), /手动核对 SHA256SUMS/);
+  const sums = dialog.getByRole('link', { name: /SHA256SUMS/ });
+  await sums.scrollIntoViewIfNeeded();
+  await sums.click({ trial: true });
+  const close = dialog.getByRole('button', { name: '关闭' });
+  await close.click({ trial: true });
+  for (const key of ['1', 'o', 'h', '/', 'ArrowRight']) await page.keyboard.press(key);
+  assert.equal(new URL(page.url()).hash, '#downloads');
+  assert.equal(await page.locator('dialog[open]').count(), 1);
+  assert.ok(await dialog.isVisible());
+  await page.evaluate(() => { location.hash = 'index/en'; });
+  await dialog.waitFor({ state: 'hidden' });
+  await page.locator('.idx-copy:visible').first().waitFor();
+  assert.equal(await page.locator('.idx-verify:visible').count(), 0);
 });

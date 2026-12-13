@@ -338,6 +338,37 @@ body.idle .hud-pills:not(:focus-within){opacity:0;pointer-events:none}
   .downloads .idx-item{padding:14px;gap:8px}
   .idx-name{font-size:12.5px}
 }
+.idx-verify{cursor:pointer;font:500 12px/1.25 Geist,sans-serif;color:#b6e8d1;background:transparent;
+  padding:8px 4px;border:0;text-decoration:underline;text-underline-offset:4px}
+.idx-wrap:not(.downloads) .idx-verify{display:none}
+.idx-verify:hover{color:#fff}
+#verify-dialog{padding:0;max-height:calc(100% - 24px);overflow:hidden}
+#verify-dialog[open]{display:flex;flex-direction:column}
+#verify-dialog form{
+  display:flex;align-items:center;justify-content:space-between;text-align:left;gap:8px;margin:0;
+  padding:14px 16px;border-bottom:1px solid #29463b
+}
+#verify-dialog .cmd-close{padding:8px 12px}
+.verify-body{padding:15px 16px 20px;overflow:auto;overscroll-behavior:contain;overflow-wrap:anywhere;user-select:text}
+#verify-project{color:#8ddab9;font:500 13px/1.5 GeistMono,monospace}
+#verify-help,#verify-result{font:400 14px/1.5 Geist,sans-serif}
+#verify-choose{
+  padding:11px 16px;background:#91dfbc;color:#0b1711;font:600 14px/1.3 Geist,sans-serif;
+  border:none;border-radius:6px;cursor:pointer
+}
+#verify-choose:hover{background:#b6f7da}
+.verify-body :focus-visible{outline:2px solid #91dfbc;outline-offset:3px}
+#verify-result{margin:12px 0 0;scroll-margin-block:8px}
+#verify-result:empty{display:none}
+#verify-result:not(:empty){background:#0b120f;border-left:3px solid currentColor;padding:10px}
+#verify-result[data-state="match"]{color:#a1e9cb}
+#verify-result:is([data-state="size"],[data-state="mismatch"],[data-state="error"]){color:#ffcc93}
+#verify-files-label{margin:18px 0 8px;font:500 14px/1.5 Geist,sans-serif}
+#verify-files{padding:0;margin:0 0 12px;list-style:none}
+#verify-files li{padding:7px 0;border-top:1px solid #29463b}
+#verify-files code,#verify-files span{display:block;font:400 12px/1.5 GeistMono,monospace}
+#verify-files span{color:#9db5a9}
+#verify-dialog .idx-checksum{display:inline-block}
 .cmd-dialog{
   width:min(470px,calc(100vw - 32px));
   padding:20px;
@@ -646,6 +677,60 @@ body.idle .hud-pills:not(:focus-within){opacity:0;pointer-events:none}
   <form method="dialog"><button type="submit" class="cmd-close">关闭</button></form>
 </dialog>
 
+<dialog id="verify-dialog" class="cmd-dialog" aria-labelledby="verify-title" aria-describedby="verify-project verify-help">
+  <form method="dialog">
+    <h2 id="verify-title"></h2>
+    <button type="submit" class="cmd-close"></button>
+  </form>
+  <div class="verify-body">
+    <div id="verify-project"></div>
+    <p id="verify-help"></p>
+    <input type="file" hidden id="verify-input">
+    <button type="button" id="verify-choose" autofocus></button>
+    <p id="verify-result" role="status" aria-atomic="true"></p>
+    <h3 id="verify-files-label"></h3>
+    <ul id="verify-files" aria-labelledby="verify-files-label"></ul>
+    <a class="idx-checksum" id="verify-checksum" target="_blank" rel="noopener">SHA256SUMS ↗</a>
+  </div>
+</dialog>
+
+<script id="release-files" type="application/json">
+{
+  "battery-fast-charge-modeling/v0.4.0": [
+    {"name": "battery_fast_charge_modeling-0.4.0-py3-none-any.whl", "size": 56306, "sha256": "3aacb5ca96413d738ca075f12265aeae81f7e181d3834ed13d6bfe9b92ced9ae"},
+    {"name": "battery_fast_charge_modeling-0.4.0.tar.gz", "size": 66596, "sha256": "475e9b7b1b3a714187d3a8739bf821be66095170997514bf6cd806d26d231796"}
+  ],
+  "ees-stay-monitor-skill/v1.1.0": [
+    {"name": "ees-stay-monitor-1.1.0.zip", "size": 17654, "sha256": "1409812ef1d6e41481cb32ca3a5ee67140f59b3e94a9641dffe8aee6e1d4a3c6"}
+  ],
+  "giwaxs-agent/v0.1.0": [
+    {"name": "giwaxs_agent-0.1.0-py3-none-any.whl", "size": 56373, "sha256": "b2ecc21e499b3416a45bbfc58ed770d34c0f87940b2a4f114ad274162e1d59a6"},
+    {"name": "giwaxs_agent-0.1.0.tar.gz", "size": 128876, "sha256": "15de0d44cc5be37e33aad0015dc02de82cb90653f2191842d96d7fa8da41717b"}
+  ],
+  "gpu-queue/v2.0.2023": [
+    {"name": "Inspire-Queue-macos-arm64-2023-unsigned.dmg", "size": 48635276, "sha256": "e2d0829a53d4f774bd4a9b8a9f578eaa592020b78e6d5b84b3b116da05623291"}
+  ],
+  "info-radar/v1.2.0": [
+    {"name": "info-radar-1.2.0.zip", "size": 33394, "sha256": "aefc4ebfe5c2c3b260542959d19ccf127114ac2fe7501a6ec456fe81ef174bd1"}
+  ],
+  "qrwatch/v0.2.0": [
+    {"name": "qrwatch-0.2.0-py3-none-any.whl", "size": 35316, "sha256": "764e6b351c843f54a7a38e4debba43571933c0f44b9f98a28baf82c955226762"},
+    {"name": "qrwatch-0.2.0.tar.gz", "size": 47378, "sha256": "1a75cb9a784572544803687c04d498278dc4178a38cd7fe08489bd34d62a409d"}
+  ],
+  "session-reader/v0.3.1": [
+    {"name": "session_reader-0.3.1-py3-none-any.whl", "size": 48572, "sha256": "42685a178fdd64eff062b973497c7b6ac20960fc4cf09d111913491ee28faae6"},
+    {"name": "session_reader-0.3.1.tar.gz", "size": 46500, "sha256": "adfa66ee898b21191644051fe239ad1cc409973112cf9982d8591e0fd93fe875"}
+  ],
+  "sjtu-calendar-sync/v1.1.0": [
+    {"name": "sjtu-calendar-sync-1.1.0.zip", "size": 34800, "sha256": "3b7eb3a5ea17df002dab6b93716717bdfbd336aed9e4cb8635e5582de4fe15ec"}
+  ],
+  "sjtu-canvas-review/v1.1.0": [
+    {"name": "review-demo-1.1.0.zip", "size": 58008, "sha256": "c83d1572b6461fdf86342524abaf95ac7abb623eeb44f17516ac6fb30c144c22"},
+    {"name": "sjtu_canvas_review-1.1.0-py3-none-any.whl", "size": 46580, "sha256": "6d9dcfeb09850819b3c56a8603003b1e6f87d0941cfef153cd02b85f9dfd0ee3"},
+    {"name": "sjtu_canvas_review-1.1.0.tar.gz", "size": 54455, "sha256": "eb474779820906ba5e320d5d1894ede2aab7a9930a6ac04f0decd8b0538188c0"}
+  ]
+}
+</script>
 <script>
 (function () {
   'use strict';
@@ -940,6 +1025,103 @@ body.idle .hud-pills:not(:focus-within){opacity:0;pointer-events:none}
     return link;
   }
 
+  var releaseFiles = JSON.parse(document.getElementById('release-files').textContent);
+  var verifyDialog = document.getElementById('verify-dialog');
+  var verifyInput = document.getElementById('verify-input');
+  var verifyChoose = document.getElementById('verify-choose');
+  var verifyResult = document.getElementById('verify-result');
+  var checkNumber = 0;
+
+  function checkResult(state, en, zh) {
+    verifyResult.dataset.state = state;
+    verifyResult.textContent = english ? en : zh;
+    if (verifyDialog.open && state !== 'idle') verifyResult.scrollIntoView({ block: 'nearest' });
+  }
+
+  async function compareFile(file, files) {
+    var current = ++checkNumber;
+    var matchingSizes = files.filter(function (item) { return item.size === file.size; });
+    // Web Crypto needs the complete input. Only read sizes in this release.
+    if (!matchingSizes.length || file.size > 64 * 1024 * 1024) {
+      checkResult('size', 'Size differs from the listed files. No contents were read.',
+        '大小与本版所列文件不符，未读取文件内容。');
+      return;
+    }
+    checkResult('busy', 'Computing SHA-256 locally…', '正在本机计算 SHA-256…');
+    try {
+      var bytes = await file.arrayBuffer();
+      if (!verifyDialog.open || current !== checkNumber) return;
+      var hash = await crypto.subtle.digest('SHA-256', bytes);
+      if (!verifyDialog.open || current !== checkNumber) return;
+      var hex = Array.from(new Uint8Array(hash), function (b) {
+        return b.toString(16).padStart(2, '0');
+      }).join('');
+      var match = matchingSizes.find(function (item) { return item.sha256 === hex; });
+      if (match) {
+        checkResult('match', 'SHA-256 matches ' + match.name, 'SHA-256 与 ' + match.name + ' 一致。');
+      } else {
+        checkResult('mismatch', 'SHA-256 differs. Check the version and download source.',
+          'SHA-256 不一致。请核对版本和下载来源。');
+      }
+    } catch (_) {
+      if (verifyDialog.open && current === checkNumber) {
+        checkResult('error', 'Could not check this file. Retry or compare with SHA256SUMS.',
+          '无法完成校验。请重试或手动核对 SHA256SUMS。');
+      }
+    }
+  }
+
+  function verifyRelease(project, files, checksumUrl) {
+    ++checkNumber;
+    var ready = window.isSecureContext && window.crypto && crypto.subtle &&
+      typeof crypto.subtle.digest === 'function' && typeof Blob.prototype.arrayBuffer === 'function';
+    verifyDialog.lang = english ? 'en' : 'zh-CN';
+    document.getElementById('verify-title').textContent = english ? 'Check a download' : '核验下载文件';
+    document.getElementById('verify-project').textContent = project.name + ' · ' + project.download.version;
+    document.getElementById('verify-help').textContent = english ?
+      'Choose the original download to compare its SHA-256 in this browser. The file stays on your device.' :
+      '选择下载的原始文件，在本机浏览器核对 SHA-256。文件不会上传。';
+    verifyDialog.querySelector('.cmd-close').textContent = english ? 'Close' : '关闭';
+    verifyChoose.textContent = english ? 'Choose file' : '选择文件';
+    verifyChoose.hidden = !ready;
+    verifyInput.value = '';
+    verifyInput.onchange = function () {
+      var file = verifyInput.files[0];
+      verifyInput.value = '';
+      if (ready && file && verifyDialog.open) compareFile(file, files);
+    };
+    checkResult('idle', '', '');
+    if (!ready) {
+      checkResult('unavailable', 'Local checking is unavailable here. Compare with SHA256SUMS manually.',
+        '此浏览器环境无法本地校验。请手动核对 SHA256SUMS。');
+    }
+    document.getElementById('verify-files-label').textContent = english ?
+      'Files for this version' : '本版可核验的文件';
+    var list = document.getElementById('verify-files');
+    list.replaceChildren();
+    files.forEach(function (item) {
+      var row = document.createElement('li');
+      var name = document.createElement('code');
+      name.textContent = item.name;
+      var size = document.createElement('span');
+      size.textContent = item.size.toLocaleString(english ? 'en' : 'zh-CN') + (english ? ' bytes' : ' 字节');
+      row.append(name, size);
+      list.append(row);
+    });
+    document.getElementById('verify-checksum').href = checksumUrl;
+    verifyDialog.showModal();
+    verifyDialog.querySelector('.verify-body').scrollTop = 0;
+  }
+
+  verifyChoose.onclick = function () { verifyInput.click(); };
+  verifyDialog.addEventListener('close', function () {
+    if (verifyDialog.open) return;
+    ++checkNumber;
+    verifyInput.value = '';
+    verifyInput.onchange = null;
+    checkResult('idle', '', '');
+  });
+
   var catalog = PROJECTS.map(function (p) {
     var url = 'https://github.com/Ferryyer/' + p.name;
     var skills = p.skills || [{ name: p.skill || p.name }];
@@ -948,7 +1130,7 @@ body.idle .hud-pills:not(:focus-within){opacity:0;pointer-events:none}
     var desc = document.createElement('p');
     desc.className = 'idx-desc';
     var actions = document.createElement('div');
-    var release, checksum, notes, demo, copyExample;
+    var release, checksum, notes, demo, copyExample, verify;
     actions.className = 'idx-actions';
     skills.forEach(function (skill) {
       var button = document.createElement('button');
@@ -996,6 +1178,15 @@ body.idle .hud-pills:not(:focus-within){opacity:0;pointer-events:none}
         demo = projectLink('idx-demo', '', assetRoot + p.download.demo);
         actions.appendChild(demo);
       }
+      var files = releaseFiles[p.name + '/' + p.download.version];
+      if (files && files.length) {
+        verify = document.createElement('button');
+        verify.type = 'button';
+        verify.className = 'idx-verify';
+        verify.setAttribute('aria-haspopup', 'dialog');
+        verify.onclick = function () { verifyRelease(p, files, checksum.href); };
+        actions.appendChild(verify);
+      }
     }
     card.appendChild(actions);
     idxGrid.appendChild(card);
@@ -1021,6 +1212,10 @@ body.idle .hud-pills:not(:focus-within){opacity:0;pointer-events:none}
           release.textContent = releaseName + '\u00a0↗';
           release.setAttribute('aria-label', releaseName + ' · ' + p.name + (english ? ' releases' : ' 发行页'));
           checksum.setAttribute('aria-label', 'SHA256SUMS · ' + p.name + ' · ' + version);
+          if (verify) {
+            verify.textContent = english ? 'Check file' : '核验文件';
+            verify.setAttribute('aria-label', verify.textContent + ' · ' + p.name + ' · ' + version);
+          }
           if (copyExample) {
             copyExample.textContent = english ? 'Copy example' : '复制示例';
             copyExample.setAttribute('aria-label', copyExample.textContent + ' · ' + p.name);
@@ -1943,7 +2138,7 @@ body.idle .hud-pills:not(:focus-within){opacity:0;pointer-events:none}
 
   var wheelLock = 0;
   window.addEventListener('wheel', function (e) {
-    if (cmdDialog.open || overPanel.open || helpOpen || curScene === 3) return;
+    if (verifyDialog.open || cmdDialog.open || overPanel.open || helpOpen || curScene === 3) return;
     var card = e.target instanceof Element && e.target.closest('.spot-wrap');
     if (card && card.scrollHeight > card.clientHeight) return;
     var now = performance.now();
@@ -1968,7 +2163,7 @@ body.idle .hud-pills:not(:focus-within){opacity:0;pointer-events:none}
   window.addEventListener('keydown', function (e) {
     wakeCursor();
     var k = e.key;
-    if (cmdDialog.open || e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (verifyDialog.open || cmdDialog.open || e.isComposing || e.ctrlKey || e.metaKey || e.altKey) return;
     if (e.target === idxFilter) {
       if (k === 'Escape') {
         e.preventDefault();
@@ -2052,6 +2247,7 @@ body.idle .hud-pills:not(:focus-within){opacity:0;pointer-events:none}
     var target = routeFromHash();
     if (target < 0) { syncUiLayers(); return; }
     if (cmdDialog.open) cmdDialog.close();
+    if (verifyDialog.open) verifyDialog.close();
     toggleOverview(false);
     s1SkippedToMotto = true;
     goToScene(target);
