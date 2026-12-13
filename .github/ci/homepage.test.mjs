@@ -8,7 +8,9 @@ const catalog = [
   'gpu-queue', 'info-radar', 'macos-cleaner', 'session-reader', 'antigravity-auto-title',
   'sjtu-canvas-review', 'sjtu-calendar-sync', 'ees-stay-monitor-skill', 'qrwatch',
 ];
-const downloads = ['battery-fast-charge-modeling', 'gpu-queue', 'info-radar', 'session-reader'];
+const downloads = [
+  'battery-fast-charge-modeling', 'gpu-queue', 'info-radar', 'session-reader', 'sjtu-canvas-review',
+];
 
 function commands(name) {
   const base = `npx skills add Ferryyer/${name}`;
@@ -355,4 +357,128 @@ test('overview keeps the current scene focused, the close button visible and the
   await modal.locator('#over-scenes button').nth(2).press('Enter');
   await page.locator('#layer-spot.active').waitFor();
   assert.equal(await modal.count(), 0);
+});
+
+test('downloads show official release links, prerequisites, examples and a versioned offline demo', async t => {
+  const page = await scenePage(t, { width: 320, height: 568 });
+  const url = new URL('../../index.html?headless#downloads/en', import.meta.url);
+  await page.goto(url.href);
+  const grid = page.locator('#idx-grid');
+  const visible = grid.locator('.idx-item:visible');
+  assert.equal(await page.locator('#idx-heading').textContent(), 'Downloads & demos');
+  assert.equal(await page.locator('#layer-index').getAttribute('lang'), 'en');
+  assert.equal(await page.locator('#idx-count').textContent(), '5 RELEASES · Check SHA256SUMS');
+  assert.equal(await grid.locator('.idx-copy:visible').count(), 0);
+  assert.deepEqual(await visible.locator('.idx-name').evaluateAll(links =>
+    links.map(link => link.href.split('/').at(-1))), downloads);
+  assert.deepEqual(await visible.locator('.idx-example').allTextContents(), [
+    'battery-model --demo --check-input',
+    'python3 radar.py --import-opml examples/subscriptions.opml',
+  ]);
+  for (const [i, project] of downloads.entries()) {
+    const card = visible.nth(i);
+    const link = card.locator('.idx-release');
+    assert.equal(await link.getAttribute('href'), 'https://github.com/Ferryyer/' + project + '/releases/latest');
+    assert.equal(await link.getAttribute('rel'), 'noopener');
+    assert.ok(await card.locator('.idx-platform').isVisible());
+    assert.ok((await card.locator('.idx-notes').innerText()).length > 20);
+    await link.click({ trial: true });
+  }
+  const demo = page.getByRole('link', { name: /Demo ZIP/ });
+  assert.equal(await demo.getAttribute('href'),
+    'https://github.com/Ferryyer/sjtu-canvas-review/releases/download/v1.1.0/review-demo-1.1.0.zip');
+  assert.equal(await demo.getAttribute('rel'), 'noopener');
+  await demo.click({ trial: true });
+  for (const [width, height] of [[320, 568], [568, 320], [768, 1024], [1366, 768]]) {
+    await page.setViewportSize({ width, height });
+    for (let i = 0; i < 2; i++) {
+      assert.ok(await grid.evaluate(el => el.clientWidth === el.scrollWidth && el.clientHeight > 90));
+      assert.ok(await page.locator('.idx-head').evaluate(el => el.scrollWidth === el.clientWidth));
+      assert.ok(await visible.evaluateAll(cards => cards.every(card => card.scrollWidth === card.clientWidth)));
+      await page.locator('#idx-lang').click();
+    }
+  }
+  const search = page.locator('#idx-filter');
+  for (const [keyword, repo] of [['３．１４ zstd', 'session-reader'], ['macOS DMG', 'gpu-queue'],
+    ['OPML ZIP', 'info-radar'], ['--check-input', 'battery-fast-charge-modeling'],
+    ['离线 六题', 'sjtu-canvas-review']]) {
+    await search.fill(keyword);
+    assert.equal(await visible.count(), 1);
+    assert.equal(await visible.locator('.idx-name').getAttribute('href'), 'https://github.com/Ferryyer/' + repo);
+    assert.equal(page.url(), url.href);
+    assert.equal(await grid.evaluate(el => el.scrollTop), 0);
+  }
+  await page.locator('#idx-lang').click();
+  assert.ok(page.url().endsWith('#downloads'));
+  assert.equal(await search.inputValue(), '离线 六题');
+  assert.match(await visible.locator('.idx-notes').innerText(), /review-demo\/index\.html/);
+  assert.equal(await page.getByRole('link', { name: /示例 ZIP/ }).count(), 1);
+  await search.fill('qrwatch');
+  assert.equal(await visible.count(), 0);
+  assert.ok(await page.locator('#idx-empty').isVisible());
+  await search.press('Escape');
+  assert.equal(await visible.count(), downloads.length);
+});
+
+test('language and download routes survive history navigation without putting searches in links', async t => {
+  const page = await scenePage(t);
+  await page.goto(new URL('../../index.html?headless#index/en', import.meta.url).href);
+  const mode = page.locator('#idx-mode');
+  const search = page.locator('#idx-filter');
+  const count = page.locator('#idx-count');
+  await search.fill('Canvas');
+  assert.equal(await mode.getAttribute('href'), '#downloads/en');
+  await mode.press('Enter');
+  await page.waitForURL('**#downloads/en');
+  await page.locator('.downloads .idx-demo:visible').waitFor();
+  assert.equal(await search.inputValue(), 'Canvas');
+  assert.equal(await count.innerText(), '1 RELEASE · Check SHA256SUMS');
+  assert.equal(await mode.getAttribute('href'), '#index/en');
+  await page.goBack();
+  await page.locator('.idx-copy:visible').first().waitFor();
+  assert.ok(page.url().endsWith('#index/en'));
+  assert.equal(await count.innerText(), '1 PROJECT · 2 SKILLS');
+  await page.goForward();
+  await page.locator('.downloads .idx-demo:visible').waitFor();
+  assert.equal(await search.inputValue(), 'Canvas');
+  await page.reload();
+  await page.locator('.downloads .idx-demo:visible').waitFor();
+  assert.equal(await search.inputValue(), '');
+  assert.equal(await count.innerText(), '5 RELEASES · Check SHA256SUMS');
+  await page.locator('#btn-index').click();
+  assert.ok(page.url().endsWith('#index/en'));
+  assert.equal(await page.locator('.idx-copy:visible').count(), 14);
+  assert.equal(await page.locator('.idx-example:visible, .idx-demo:visible').count(), 0);
+  await page.evaluate(() => { location.hash = 'downloads/unsupported'; });
+  await page.waitForURL('**#index/en');
+  assert.equal(await page.locator('.idx-copy:visible').count(), 14);
+});
+
+test('download examples copy intact on small screens and retain manual fallback', async t => {
+  const page = await scenePage(t, { width: 320, height: 568 });
+  await page.goto(new URL('../../index.html?headless#downloads', import.meta.url).href);
+  await page.evaluate(() => {
+    window.copied = [];
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true, value: { writeText: async text => window.copied.push(text) },
+    });
+  });
+  const examples = page.locator('.idx-example:visible');
+  const copy = page.locator('.idx-example-copy:visible');
+  assert.equal(await copy.count(), 2);
+  for (const button of await copy.all()) await button.click();
+  const commands = await examples.allTextContents();
+  assert.deepEqual(await page.evaluate(() => window.copied), commands);
+  await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', { value: undefined }));
+  await page.locator('#idx-lang').click();
+  await copy.last().press('Enter');
+  const dialog = page.getByRole('dialog', { name: 'Copy the example command' });
+  await dialog.waitFor();
+  const fallback = dialog.getByRole('textbox', { name: 'Example command' });
+  assert.equal(await fallback.evaluate(el => el.value.slice(el.selectionStart, el.selectionEnd)), commands[1]);
+  await page.keyboard.press('Escape');
+  assert.ok(await copy.last().evaluate(el => el === document.activeElement));
+  await page.locator('#idx-mode').click();
+  await page.locator('.idx-copy:visible').first().waitFor();
+  assert.equal(await copy.count(), 0);
 });

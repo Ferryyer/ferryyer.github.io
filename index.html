@@ -194,8 +194,8 @@ body.idle .hud-pills:not(:focus-within){opacity:0;pointer-events:none}
   color:#95b6a5;
   letter-spacing:.09em;
 }
-.idx-tools{display:flex;align-items:stretch;gap:8px;flex:0 1 340px;min-width:0}
-.idx-lang{
+.idx-tools{display:flex;align-items:stretch;gap:8px;flex:0 1 406px;min-width:0}
+.idx-lang,.idx-mode{
   cursor:pointer;
   min-width:46px;
   border:1px solid rgba(140,192,165,.38);
@@ -204,7 +204,18 @@ body.idle .hud-pills:not(:focus-within){opacity:0;pointer-events:none}
   color:#b6f9d6;
   font:500 13px/1 GeistMono,monospace;
 }
-.idx-lang:hover{border-color:#58b893}
+.idx-mode{
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  padding:0 10px;
+  white-space:nowrap;
+  text-decoration:none;
+  font-size:12px;
+}
+.idx-lang:hover,.idx-mode:hover{border-color:#58b893}
+.idx-mode{color:#0b1711;background:#80dbb5}
+.idx-mode:hover{background:#a1e9cb}
 .idx-search{
   display:flex;
   align-items:center;
@@ -284,6 +295,46 @@ body.idle .hud-pills:not(:focus-within){opacity:0;pointer-events:none}
 }
 .idx-copy:hover,.cmd-close:hover{background:#80dbb5;color:#0b120f}
 .idx-release{margin-left:auto;color:#b3d2c4;font:500 12px/1.2 GeistMono,monospace;text-decoration:none;padding:6px 0}
+.idx-notes{user-select:text;margin:0;color:#9db5a9;font:400 13px/1.52 Geist,sans-serif;overflow-wrap:anywhere}
+.idx-example{
+  padding:8px 10px;
+  border-left:2px solid #4c816b;
+  background:#0b120f;
+  color:#c2e6d6;
+  font:500 12px/1.6 GeistMono,monospace;
+  overflow-wrap:anywhere;
+  user-select:all;
+}
+.idx-example span{display:inline-block;max-width:100%}
+.idx-platform{color:#8ddab9;font:500 12px/1.5 GeistMono,monospace}
+.idx-example-copy{cursor:pointer;background:transparent}
+.idx-example-copy,.idx-demo,.downloads .idx-release{
+  display:inline-flex;
+  align-items:center;
+  text-decoration:none;
+  padding:9px 10px;
+  border-radius:6px;
+  border:1px solid #4c816b;
+  color:#affece;
+  font:500 12px/1.2 GeistMono,monospace;
+}
+.idx-demo{color:#0b1711;background:#80dbb5}
+.idx-example-copy:hover,.idx-demo:hover,.downloads .idx-release:hover{background:#a1e9cb;color:#0b1711}
+.downloads .idx-release{margin-left:0}
+.downloads .idx-copy,.idx-wrap:not(.downloads) :is(.idx-platform,.idx-notes,.idx-example,.idx-demo,.idx-example-copy){display:none}
+.downloads .idx-item{gap:10px;padding:18px}
+.downloads .idx-actions{padding-top:6px}
+.downloads .idx-desc{font-size:14px;line-height:1.5;margin-bottom:0}
+@media (min-width:921px){
+  .idx-wrap.downloads .idx-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media (max-width:480px){
+  .idx-mode{padding:0 7px;font-size:11px}
+  .idx-search{padding-inline:8px;gap:6px}
+  .idx-tools{gap:6px}
+  .downloads .idx-item{padding:14px;gap:8px}
+  .idx-name{font-size:12.5px}
+}
 .cmd-dialog{
   width:min(470px,calc(100vw - 32px));
   padding:20px;
@@ -327,7 +378,9 @@ body.idle .hud-pills:not(:focus-within){opacity:0;pointer-events:none}
   .idx-head{padding-bottom:6px;gap:6px}
   .idx-head h2{font-size:16px}
   .idx-count{margin-top:2px}
-  .idx-tools{flex-basis:270px}
+  .idx-tools{flex:1 1 280px}
+  .idx-tools .idx-mode{font-size:11px;padding-inline:7px}
+  .idx-search{padding-inline:8px;gap:6px}
 }
 
 /* Scene 05 Coda Minimal Links */
@@ -544,6 +597,7 @@ body.idle .hud-pills:not(:focus-within){opacity:0;pointer-events:none}
             <input id="idx-filter" type="search" aria-label="搜索项目或技能" aria-controls="idx-grid"
               placeholder="搜索项目或技能" autocomplete="off" spellcheck="false">
           </label>
+          <a class="idx-mode" id="idx-mode" href="#downloads">下载</a>
           <button class="idx-lang" id="idx-lang" type="button" aria-label="EN · Show project descriptions in English">EN</button>
         </div>
       </div>
@@ -598,34 +652,67 @@ body.idle .hud-pills:not(:focus-within){opacity:0;pointer-events:none}
     { name: 'giwaxs-agent', cat: 'SCIENTIFIC AI', art: 'rings',
       zh: '掠入射广角 X 射线散射（GIWAXS）确定性多智能体分析与相鉴定管线',
       en: 'Integrate GIWAXS frames, fit Bragg peaks and review phase and orientation estimates with pyFAI and SciPy.' },
-    { name: 'battery-fast-charge-modeling', cat: 'BATTERY MODELING', art: 'pareto', release: 'Wheel',
-      zh: '预览电池训练与测试分组，比较三种 SOH 模型，审计快充寿命估计',
-      en: 'Preview cell splits, compare three SOH models and audit lifetime estimates at a configurable threshold.' },
+    { name: 'battery-fast-charge-modeling', cat: 'BATTERY MODELING', art: 'pareto',
+      zh: '预览电池训练和测试分组，比较三种 SOH 模型，自选观测窗口审计寿命估计',
+      en: 'Preview cell splits, compare three SOH models and choose an observation window for lifetime estimates.',
+      download: {
+        format: 'Wheel',
+        platform: 'Python 3.10+',
+        zh: '安装 wheel 后，运行下方命令预览合成数据。适用非商用许可。',
+        en: 'Install the wheel, then preview the synthetic data. Noncommercial license.',
+        example: 'battery-model --demo --check-input'
+      } },
     { name: 'multica-pr-autopilot', cat: 'AGENT INFRA', art: 'dag',
       zh: '确定性 PR 交付、只读审查沙箱、批量合流与飞书交互审批引擎',
       en: 'Review pull requests in a read-only sandbox, preview merge conflicts and approve changes in Feishu.' },
     { name: 'PaperQuay', skill: 'paperquay-mineru', cat: 'LOCAL WORKSPACE', art: 'lattice',
       zh: '管理本地论文库，上传至 MinerU 前检查 PDF 页数与大小',
       en: 'Manage a local paper library, import Zotero items and check PDF limits before uploading to MinerU.' },
-    { name: 'gpu-queue', skill: 'inspire-queue', release: 'Mac DMG', cat: 'DESKTOP & SSH', art: 'queue',
+    { name: 'gpu-queue', skill: 'inspire-queue', cat: 'DESKTOP & SSH', art: 'queue',
       zh: 'Inspire Queue：个人 SSH GPU 任务队列、网页任务台与 Mac 工作台',
-      en: 'Review queued GPU tasks over SSH and start approved work from the web console.' },
-    { name: 'info-radar', release: 'ZIP', cat: 'ZERO-API STDLIB', art: 'rings',
+      en: 'Review queued GPU tasks over SSH and start approved work from the web console.',
+      download: {
+        format: 'Mac DMG',
+        platform: 'Apple Silicon · macOS 13+',
+        zh: '选择 Inspire Queue 的 DMG。需要已有的 SSH 访问权限。当前安装包未经 Apple 公证。',
+        en: 'Choose the Inspire Queue DMG. Requires existing SSH access. The current build is not notarized by Apple.'
+      } },
+    { name: 'info-radar', cat: 'ZERO-API STDLIB', art: 'rings',
       zh: '离线预览 OPML 订阅，筛选 RSS、Atom 和 arXiv 并生成 Markdown 简报',
-      en: 'Preview OPML imports offline, filter RSS, Atom and arXiv feeds and save a daily Markdown digest.' },
+      en: 'Preview OPML imports offline, filter RSS, Atom and arXiv feeds and save a daily Markdown digest.',
+      download: {
+        format: 'ZIP',
+        platform: 'Python 3.10+',
+        zh: '解压 ZIP，在项目目录离线预览 OPML 示例。适用非商用许可。',
+        en: 'Unzip the project and preview the sample OPML offline from its directory. Noncommercial license.',
+        example: 'python3 radar.py --import-opml examples/subscriptions.opml'
+      } },
     { name: 'macos-cleaner', cat: 'SYSTEM AUDIT', art: 'lattice',
       zh: 'macOS 磁盘空间只读审计、APFS 克隆核算与门控清理校验',
       en: 'Inspect macOS disk usage and APFS clones before reviewing a cleanup plan.' },
-    { name: 'session-reader', release: 'Wheel', cat: 'TRACEABILITY', art: 'dag',
-      zh: '按来源和会话 ID 导出 Codex、Claude Code 与 Paseo 的 JSONL 和 Markdown',
-      en: 'Export selected Codex, Claude Code and Paseo transcripts as JSONL and Markdown with source locations.' },
+    { name: 'session-reader', cat: 'TRACEABILITY', art: 'dag',
+      zh: '按版本导出 Codex 会话，或将 Claude Code 和 Paseo 记录转为可溯源的 Markdown 和 JSONL',
+      en: 'Export one Codex rollout, Claude Code session or Paseo transcript as traceable Markdown and JSONL.',
+      download: {
+        format: 'Wheel',
+        platform: 'Python 3.9+',
+        zh: '用 --rollout 只选一个版本。压缩日志 .jsonl.zst 需要带 compression.zstd 的 Python 3.14+。',
+        en: 'Use --rollout for one version. Compressed .jsonl.zst files require Python 3.14+ with compression.zstd.'
+      } },
     { name: 'antigravity-auto-title', cat: 'AGENT PLUGIN', art: 'queue',
       zh: '支持手动改名保护的会话自动命名插件与零依赖生成器',
       en: 'Generate session titles in Paseo while preserving manual edits.' },
     { name: 'sjtu-canvas-review', cat: 'COURSE REVIEW', art: 'lattice',
       skills: [{ name: 'sjtu-canvas-review', label: 'Canvas' }, { name: 'sjtu-canvas-review-html', label: 'HTML' }],
       zh: '整理交大 Canvas 课件和课堂字幕，生成笔记与交互式 HTML 复习页',
-      en: 'Prepare course notes from SJTU Canvas slides and subtitles or build interactive KaTeX review pages.' },
+      en: 'Prepare course notes from SJTU Canvas slides and subtitles or build interactive KaTeX review pages.',
+      download: {
+        format: 'Wheel + ZIP',
+        platform: 'HTML · Python 3.12+ (CLI)',
+        zh: '离线体验两讲六题。解压示例 ZIP，打开 review-demo/index.html。无需账号，也不用安装 Python。',
+        en: 'Try two lessons and six questions offline. Unzip the demo and open review-demo/index.html. No account or Python needed.',
+        demo: 'v1.1.0/review-demo-1.1.0.zip'
+      } },
     { name: 'sjtu-calendar-sync', cat: 'CALDAV SYNC', art: 'lattice',
       zh: '预览优先的日程单向 iCloud / Apple Calendar / CalDAV 同步工具',
       en: 'Preview SJTU events, sync to iCloud or CalDAV and review stale events before removal.' },
@@ -710,7 +797,7 @@ body.idle .hud-pills:not(:focus-within){opacity:0;pointer-events:none}
     return skill ? base + ' --skill ' + skill : base;
   }
 
-  async function copyCmd(cmd) {
+  async function copyCmd(cmd, kind) {
     sfx('type');
     try {
       await navigator.clipboard.writeText(cmd);
@@ -718,11 +805,15 @@ body.idle .hud-pills:not(:focus-within){opacity:0;pointer-events:none}
     } catch (error) {
       // Some embedded browsers and file previews cannot access the clipboard.
       cmdDialog.lang = english ? 'en' : 'zh-CN';
-      document.getElementById('cmd-title').textContent = english ? 'Copy the install command' : '手动复制安装命令';
+      var example = kind === 'example';
+      document.getElementById('cmd-title').textContent = example ?
+        (english ? 'Copy the example command' : '手动复制示例命令') :
+        (english ? 'Copy the install command' : '手动复制安装命令');
       document.getElementById('cmd-hint').textContent = english ?
         'Clipboard unavailable. Press Ctrl+C or ⌘C, or touch and hold the selected text.' :
         '浏览器未复制命令。请按 Ctrl+C、⌘C 或长按下方文本复制。';
-      cmdField.setAttribute('aria-label', english ? 'Install command' : 'Skill 安装命令');
+      cmdField.setAttribute('aria-label', example ?
+        (english ? 'Example command' : '示例命令') : (english ? 'Install command' : 'Skill 安装命令'));
       cmdDialog.querySelector('button').textContent = english ? 'Close' : '关闭';
       cmdField.value = cmd;
       if (!cmdDialog.open) cmdDialog.showModal();
@@ -793,12 +884,17 @@ body.idle .hud-pills:not(:focus-within){opacity:0;pointer-events:none}
   var idxCount = document.getElementById('idx-count');
   var idxEmpty = document.getElementById('idx-empty');
   var idxLanguage = document.getElementById('idx-lang');
-  var english = false;
+  var idxMode = document.getElementById('idx-mode');
+  var english = false, downloadsOnly = false;
+
+  function catalogHash(downloads) {
+    return '#' + (downloads ? 'downloads' : 'index') + (english ? '/en' : '');
+  }
 
   function projectLink(className, text, href) {
     var link = document.createElement('a');
     link.className = className;
-    link.textContent = text + ' ↗';
+    link.textContent = text + '\u00a0↗';
     link.href = href;
     link.target = '_blank';
     link.rel = 'noopener';
@@ -813,7 +909,7 @@ body.idle .hud-pills:not(:focus-within){opacity:0;pointer-events:none}
     var desc = document.createElement('p');
     desc.className = 'idx-desc';
     var actions = document.createElement('div');
-    var release;
+    var release, platform, notes, demo, copyExample;
     actions.className = 'idx-actions';
     skills.forEach(function (skill) {
       var button = document.createElement('button');
@@ -824,16 +920,46 @@ body.idle .hud-pills:not(:focus-within){opacity:0;pointer-events:none}
       button.onclick = function () { copyCmd(command); };
       actions.appendChild(button);
     });
-    if (p.release) {
-      release = projectLink('idx-release', p.release, url + '/releases/latest');
+    card.append(projectLink('idx-name', p.name, url), desc);
+    if (p.download) {
+      platform = document.createElement('div');
+      platform.className = 'idx-platform';
+      platform.textContent = p.download.platform;
+      notes = document.createElement('p');
+      notes.className = 'idx-notes';
+      card.append(platform, notes);
+      if (p.download.example) {
+        var example = document.createElement('code');
+        example.className = 'idx-example';
+        p.download.example.split(' ').forEach(function (part, index) {
+          var token = document.createElement('span');
+          token.textContent = part;
+          if (index) example.append(' ');
+          example.appendChild(token);
+        });
+        card.appendChild(example);
+      }
+      release = projectLink('idx-release', p.download.format, url + '/releases/latest');
       actions.appendChild(release);
+      if (p.download.example) {
+        copyExample = document.createElement('button');
+        copyExample.type = 'button';
+        copyExample.className = 'idx-example-copy';
+        copyExample.onclick = function () { copyCmd(p.download.example, 'example'); };
+        actions.appendChild(copyExample);
+      }
+      if (p.download.demo) {
+        demo = projectLink('idx-demo', '', url + '/releases/download/' + p.download.demo);
+        actions.appendChild(demo);
+      }
     }
-    card.append(projectLink('idx-name', p.name, url), desc, actions);
+    card.appendChild(actions);
     idxGrid.appendChild(card);
-    var terms = [p.name, p.cat, p.zh, p.en, p.release].concat(skills.map(function (s) { return s.name; }));
+    var terms = [p.name, p.cat, p.zh, p.en, p.download && p.download.format].concat(skills.map(function (s) { return s.name; }));
     return {
       card: card,
       search: terms.join(' ').normalize('NFKC').toLowerCase(),
+      downloadSearch: p.download && Object.values(p.download).join(' ').normalize('NFKC').toLowerCase(),
       skills: skills.length,
       translate: function () {
         desc.textContent = english ? p.en : p.zh;
@@ -843,41 +969,84 @@ body.idle .hud-pills:not(:focus-within){opacity:0;pointer-events:none}
             '复制 ' + (label || 'Skill') + ' 命令';
           button.setAttribute('aria-label', button.textContent + ' · ' + skills[i].name);
         });
-        if (release) release.setAttribute('aria-label', p.name + (english ? ' · Download ' : ' · 下载 ') + p.release);
+        if (release) {
+          notes.textContent = english ? p.download.en : p.download.zh;
+          release.setAttribute('aria-label', p.download.format + ' · ' + p.name + (english ? ' releases' : ' 发行页'));
+          if (copyExample) {
+            copyExample.textContent = english ? 'Copy example' : '复制示例';
+            copyExample.setAttribute('aria-label', copyExample.textContent + ' · ' + p.name);
+          }
+          if (demo) {
+            demo.textContent = english ? 'Demo ZIP ↓' : '示例 ZIP ↓';
+            demo.title = p.name + ' · ' + p.download.demo.split('/')[0];
+            demo.setAttribute('aria-label', demo.textContent + ' · ' + demo.title);
+          }
+        }
       }
     };
   });
 
   function translateCatalog() {
     document.getElementById('layer-index').lang = english ? 'en' : 'zh-CN';
-    document.getElementById('idx-heading').textContent = english ? 'Projects & Agent Skills' : '开源造物与智能体技能索引';
-    idxFilter.placeholder = english ? 'Search projects' : '搜索项目或技能';
-    idxFilter.setAttribute('aria-label', english ? 'Search projects and skills' : '搜索项目或技能');
-    idxGrid.setAttribute('aria-label', english ? 'Project list' : '项目列表');
-    idxEmpty.textContent = english ? 'No matches. Try another keyword or clear your search.' :
-      '未找到匹配项，试试其他关键词或清空搜索。';
+    idxGrid.closest('.idx-wrap').classList.toggle('downloads', downloadsOnly);
+    idxMode.href = catalogHash(!downloadsOnly);
+    if (downloadsOnly) {
+      document.getElementById('idx-heading').textContent = english ? 'Downloads & demos' : '工具下载与离线示例';
+      idxMode.textContent = english ? 'All projects' : '全部项目';
+      idxFilter.placeholder = english ? 'Search' : '搜索下载';
+      idxFilter.setAttribute('aria-label', english ? 'Search downloads by tool, format or platform' : '搜索下载的工具、格式或平台');
+      idxGrid.setAttribute('aria-label', english ? 'Downloads' : '下载列表');
+      idxEmpty.textContent = english ? 'No matching download. Clear the search or see all projects.' :
+        '没有匹配的发行包，试试清空搜索或切换到全部项目。';
+    } else {
+      document.getElementById('idx-heading').textContent = english ? 'Projects & Agent Skills' : '开源造物与智能体技能索引';
+      idxMode.textContent = english ? 'Downloads' : '下载';
+      idxFilter.placeholder = english ? 'Search' : '搜索项目';
+      idxFilter.setAttribute('aria-label', english ? 'Search projects and skills' : '搜索项目或技能');
+      idxGrid.setAttribute('aria-label', english ? 'Project list' : '项目列表');
+      idxEmpty.textContent = english ? 'No matches. Try another keyword or clear your search.' :
+        '未找到匹配项，试试其他关键词或清空搜索。';
+    }
     idxLanguage.textContent = english ? '中文' : 'EN';
     idxLanguage.lang = english ? 'zh-CN' : 'en';
     idxLanguage.setAttribute('aria-label', english ? '中文 · 显示中文项目介绍' : 'EN · Show project descriptions in English');
     catalog.forEach(function (item) { item.translate(); });
   }
-  idxLanguage.onclick = function () { english = !english; translateCatalog(); };
-  translateCatalog();
+  idxLanguage.onclick = function () {
+    english = !english;
+    translateCatalog();
+    filterCatalog(true);
+    syncUiLayers();
+  };
 
-  function filterCatalog() {
+  function filterCatalog(preserveScroll) {
     var words = idxFilter.value.normalize('NFKC').trim().toLowerCase().split(/\s+/);
     var projects = 0, skills = 0;
     catalog.forEach(function (item) {
-      item.card.hidden = !words.every(function (word) { return item.search.includes(word); });
+      var terms = downloadsOnly ? item.search + ' ' + item.downloadSearch : item.search;
+      item.card.hidden = (downloadsOnly && !item.downloadSearch) ||
+        !words.every(function (word) { return terms.includes(word); });
       if (!item.card.hidden) { projects++; skills += item.skills; }
     });
     idxCount.textContent = projects + (projects === 1 ? ' PROJECT' : ' PROJECTS') +
       '  ·  ' + skills + (skills === 1 ? ' SKILL' : ' SKILLS');
+    if (downloadsOnly) {
+      idxCount.textContent = english ? projects + (projects === 1 ? ' RELEASE' : ' RELEASES') :
+        projects + ' 个项目有发行包';
+      if (projects > 0) idxCount.textContent += english ? ' · Check SHA256SUMS' : ' · 请核对 SHA256SUMS';
+    }
     idxEmpty.hidden = projects !== 0;
-    idxGrid.scrollTop = 0;
+    if (!preserveScroll) idxGrid.scrollTop = 0;
   }
-  idxFilter.addEventListener('input', filterCatalog);
-  filterCatalog();
+  idxFilter.addEventListener('input', function () { filterCatalog(); });
+
+  function showCatalog(downloads, inEnglish) {
+    downloadsOnly = downloads;
+    english = inEnglish;
+    translateCatalog();
+    filterCatalog();
+  }
+  showCatalog(false, false);
 
   /* ==================== Stage Canvas & Offscreen Buffers ==================== */
   var stage = document.getElementById('stage');
@@ -1515,7 +1684,11 @@ body.idle .hud-pills:not(:focus-within){opacity:0;pointer-events:none}
       layer.classList.toggle('active', active);
       layer.inert = !active;
     });
-    try { history.replaceState(null, '', '#' + SCENES[activeIdx].id); } catch (e) {}
+    // Only the mode and language are shareable. Keep search text local.
+    var hash = activeIdx === 3 ? catalogHash(downloadsOnly) : '#' + SCENES[activeIdx].id;
+    if (hash !== location.hash) {
+      try { history.replaceState(null, '', hash); } catch (e) {}
+    }
   }
 
   function goToScene(targetIdx) {
@@ -1783,6 +1956,7 @@ body.idle .hud-pills:not(:focus-within){opacity:0;pointer-events:none}
     toggleOverview(false);
     toggleHelp(false);
     s1SkippedToMotto = true;
+    if (downloadsOnly) showCatalog(false, english);
     goToScene(3);
     wakeCursor();
   };
@@ -1808,8 +1982,16 @@ body.idle .hud-pills:not(:focus-within){opacity:0;pointer-events:none}
   /* Initial Hash Routing */
   var qs = new URLSearchParams(location.search);
   if (qs.has('skip')) s1SkippedToMotto = true;
-  var initHash = (location.hash || '').replace('#', '');
-  var foundIdx = SCENES.findIndex(function (s) { return s.id === initHash; });
+  function routeFromHash() {
+    var id = location.hash.slice(1);
+    var view = /^(index|downloads)(\/en)?$/.exec(id);
+    if (view) {
+      showCatalog(view[1] === 'downloads', Boolean(view[2]));
+      return 3;
+    }
+    return SCENES.findIndex(function (scene) { return scene.id === id; });
+  }
+  var foundIdx = routeFromHash();
   if (foundIdx > 0) {
     s1SkippedToMotto = true;
     curScene = foundIdx;
@@ -1817,6 +1999,15 @@ body.idle .hud-pills:not(:focus-within){opacity:0;pointer-events:none}
   }
   syncUiLayers();
   wakeCursor();
+  window.addEventListener('hashchange', function () {
+    var target = routeFromHash();
+    if (target < 0) { syncUiLayers(); return; }
+    if (cmdDialog.open) cmdDialog.close();
+    toggleOverview(false);
+    s1SkippedToMotto = true;
+    goToScene(target);
+    wakeCursor();
+  });
 
   if (!new URLSearchParams(location.search).has('headless')) {
     toast('→ / 空格 / 点击推进  ·  O 总览  ·  M 音效  ·  ? 快捷键', 3800);
