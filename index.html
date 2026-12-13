@@ -365,9 +365,12 @@ body.idle .hud-pills:not(:focus-within){opacity:0;pointer-events:none}
 #verify-result:is([data-state="size"],[data-state="mismatch"],[data-state="error"]){color:#ffcc93}
 #verify-files-label{margin:18px 0 8px;font:500 14px/1.5 Geist,sans-serif}
 #verify-files{padding:0;margin:0 0 12px;list-style:none}
-#verify-files li{padding:7px 0;border-top:1px solid #29463b}
-#verify-files code,#verify-files span{display:block;font:400 12px/1.5 GeistMono,monospace}
-#verify-files span{color:#9db5a9}
+#verify-files li{padding:4px 0;border-top:1px solid #29463b;font:400 13px/1.5 GeistMono,monospace}
+.verify-download{display:block;padding:7px 0;color:#91dfbc;text-underline-offset:3px}
+#verify-files code,#verify-files samp{font:inherit}
+#verify-files summary{cursor:pointer;color:#b0c6bb;padding:6px 0}
+#verify-files :is(a,summary):hover{color:#fff}
+#verify-files samp{display:block;padding:8px;background:#0b120f;user-select:all}
 #verify-dialog .idx-checksum{display:inline-block}
 .cmd-dialog{
   width:min(470px,calc(100vw - 32px));
@@ -713,9 +716,9 @@ body.idle .hud-pills:not(:focus-within){opacity:0;pointer-events:none}
   "info-radar/v1.2.0": [
     {"name": "info-radar-1.2.0.zip", "size": 33394, "sha256": "aefc4ebfe5c2c3b260542959d19ccf127114ac2fe7501a6ec456fe81ef174bd1"}
   ],
-  "qrwatch/v0.2.0": [
-    {"name": "qrwatch-0.2.0-py3-none-any.whl", "size": 35316, "sha256": "764e6b351c843f54a7a38e4debba43571933c0f44b9f98a28baf82c955226762"},
-    {"name": "qrwatch-0.2.0.tar.gz", "size": 47378, "sha256": "1a75cb9a784572544803687c04d498278dc4178a38cd7fe08489bd34d62a409d"}
+  "qrwatch/v0.2.1": [
+    {"name": "qrwatch-0.2.1-py3-none-any.whl", "size": 37214, "sha256": "bcf1fee17ac6d0be2092958e6f7cf30df72d9364f92c0115ea5209de882c1e54"},
+    {"name": "qrwatch-0.2.1.tar.gz", "size": 51698, "sha256": "404751317a29867f282e0c29cb0f8b94463c250777d6e0152ebeb83c5759c81d"}
   ],
   "session-reader/v0.3.1": [
     {"name": "session_reader-0.3.1-py3-none-any.whl", "size": 48572, "sha256": "42685a178fdd64eff062b973497c7b6ac20960fc4cf09d111913491ee28faae6"},
@@ -839,7 +842,7 @@ body.idle .hud-pills:not(:focus-within){opacity:0;pointer-events:none}
       zh: '默认预览桌面二维码检测结果，通过摘要去重，可选邮件通知',
       en: 'Preview desktop QR detections, deduplicate by hash and optionally send email alerts.',
       download: {
-        version: 'v0.2.0',
+        version: 'v0.2.1',
         format: 'Wheel',
         platform: 'Python 3.11+ · Windows',
         zh: '安装 wheel 和依赖后，用合成二维码试验重复提醒抑制。示例不截屏、不发邮件，也无需桌面。',
@@ -1015,10 +1018,10 @@ body.idle .hud-pills:not(:focus-within){opacity:0;pointer-events:none}
     return '#' + (downloads ? 'downloads' : 'index') + (english ? '/en' : '');
   }
 
-  function projectLink(className, text, href) {
+  function projectLink(className, label, href) {
     var link = document.createElement('a');
     link.className = className;
-    link.textContent = text + '\u00a0↗';
+    link.append(label, '\u00a0↗');
     link.href = href;
     link.target = '_blank';
     link.rel = 'noopener';
@@ -1071,16 +1074,19 @@ body.idle .hud-pills:not(:focus-within){opacity:0;pointer-events:none}
     }
   }
 
-  function verifyRelease(project, files, checksumUrl) {
+  function verifyRelease(project, files, assetRoot) {
     ++checkNumber;
     var ready = window.isSecureContext && window.crypto && crypto.subtle &&
       typeof crypto.subtle.digest === 'function' && typeof Blob.prototype.arrayBuffer === 'function';
     verifyDialog.lang = english ? 'en' : 'zh-CN';
-    document.getElementById('verify-title').textContent = english ? 'Check a download' : '核验下载文件';
+    document.getElementById('verify-title').textContent = english ? 'Download & check' : '下载与校验';
     document.getElementById('verify-project').textContent = project.name + ' · ' + project.download.version;
-    document.getElementById('verify-help').textContent = english ?
-      'Choose the original download to compare its SHA-256 in this browser. The file stays on your device.' :
-      '选择下载的原始文件，在本机浏览器核对 SHA-256。文件不会上传。';
+    var help = document.getElementById('verify-help');
+    help.hidden = !ready;
+    verifyDialog.setAttribute('aria-describedby', ready ? 'verify-project verify-help' : 'verify-project verify-result');
+    help.textContent = english ?
+      'Download a file below. Choose the saved file to check its SHA-256 in this browser. The file stays on your device.' :
+      '点击下方文件名下载，再选择保存的原文件，在本机浏览器核对 SHA-256。文件不会上传。';
     verifyDialog.querySelector('.cmd-close').textContent = english ? 'Close' : '关闭';
     verifyChoose.textContent = english ? 'Choose file' : '选择文件';
     verifyChoose.hidden = !ready;
@@ -1092,23 +1098,32 @@ body.idle .hud-pills:not(:focus-within){opacity:0;pointer-events:none}
     };
     checkResult('idle', '', '');
     if (!ready) {
-      checkResult('unavailable', 'Local checking is unavailable here. Compare with SHA256SUMS manually.',
-        '此浏览器环境无法本地校验。请手动核对 SHA256SUMS。');
+      checkResult('unavailable', 'This browser cannot check files. Compare the hashes below or use SHA256SUMS.',
+        '此浏览器环境无法本地校验。请对照下方摘要或手动核对 SHA256SUMS。');
     }
     document.getElementById('verify-files-label').textContent = english ?
-      'Files for this version' : '本版可核验的文件';
+      'Downloads from GitHub' : '从 GitHub 下载本版文件';
     var list = document.getElementById('verify-files');
     list.replaceChildren();
     files.forEach(function (item) {
       var row = document.createElement('li');
       var name = document.createElement('code');
       name.textContent = item.name;
-      var size = document.createElement('span');
-      size.textContent = item.size.toLocaleString(english ? 'en' : 'zh-CN') + (english ? ' bytes' : ' 字节');
-      row.append(name, size);
+      var link = projectLink('verify-download', name, assetRoot + encodeURIComponent(item.name));
+      link.setAttribute('aria-label', (english ? 'Download ' : '下载 ') + item.name);
+      var hashes = document.createElement('details');
+      hashes.open = !ready;
+      var summary = document.createElement('summary');
+      summary.textContent = 'SHA-256 · ' + item.size.toLocaleString(english ? 'en' : 'zh-CN') +
+        (english ? ' bytes' : ' 字节');
+      summary.setAttribute('aria-label', summary.textContent + ' · ' + item.name);
+      var digest = document.createElement('samp');
+      digest.textContent = item.sha256;
+      hashes.append(summary, digest);
+      row.append(link, hashes);
       list.append(row);
     });
-    document.getElementById('verify-checksum').href = checksumUrl;
+    document.getElementById('verify-checksum').href = assetRoot + 'SHA256SUMS';
     verifyDialog.showModal();
     verifyDialog.querySelector('.verify-body').scrollTop = 0;
   }
@@ -1187,7 +1202,7 @@ body.idle .hud-pills:not(:focus-within){opacity:0;pointer-events:none}
         verify.type = 'button';
         verify.className = 'idx-verify';
         verify.setAttribute('aria-haspopup', 'dialog');
-        verify.onclick = function () { verifyRelease(p, files, checksum.href); };
+        verify.onclick = function () { verifyRelease(p, files, assetRoot); };
         actions.appendChild(verify);
       }
     }
@@ -1216,7 +1231,7 @@ body.idle .hud-pills:not(:focus-within){opacity:0;pointer-events:none}
           release.setAttribute('aria-label', releaseName + ' · ' + p.name + (english ? ' releases' : ' 发行页'));
           checksum.setAttribute('aria-label', 'SHA256SUMS · ' + p.name + ' · ' + version);
           if (verify) {
-            verify.textContent = english ? 'Check file' : '核验文件';
+            verify.textContent = english ? 'Download & check' : '下载与校验';
             verify.setAttribute('aria-label', verify.textContent + ' · ' + p.name + ' · ' + version);
           }
           if (copyExample) {

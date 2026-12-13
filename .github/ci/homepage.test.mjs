@@ -20,7 +20,7 @@ const releases = new Map([
   ['sjtu-canvas-review', 'v1.2.0'],
   ['sjtu-calendar-sync', 'v1.1.0'],
   ['ees-stay-monitor-skill', 'v1.1.0'],
-  ['qrwatch', 'v0.2.0'],
+  ['qrwatch', 'v0.2.1'],
 ]);
 const downloads = [...releases.keys()];
 const examples = [
@@ -531,7 +531,7 @@ test('every download lists only files from its pinned release', async t => {
   const digests = new Set();
   for (const [name, tag] of releases) {
     const list = files[name + '/' + tag];
-    const check = page.getByRole('button', { name: 'Check file · ' + name + ' · ' + tag });
+    const check = page.getByRole('button', { name: 'Download & check · ' + name + ' · ' + tag });
     assert.ok(list.length);
     for (const file of list) {
       assert.match(file.name, /^[a-zA-Z0-9_.+-]+\.(?:whl|zip|tar\.gz|dmg)$/);
@@ -541,13 +541,33 @@ test('every download lists only files from its pinned release', async t => {
       digests.add(file.sha256);
     }
     await check.press('Enter');
-    const dialog = page.getByRole('dialog', { name: 'Check a download' });
+    const dialog = page.getByRole('dialog', { name: 'Download & check' });
     await dialog.waitFor();
+    assert.match(await dialog.getAttribute('aria-describedby'), /verify-help/);
     assert.equal(await dialog.locator('#verify-project').textContent(), name + ' · ' + tag);
     assert.deepEqual(await dialog.locator('code').allTextContents(), list.map(item => item.name));
-    assert.equal(await dialog.locator('#verify-checksum').getAttribute('href'),
-      'https://github.com/Ferryyer/' + name + '/releases/download/' + tag + '/SHA256SUMS');
-    assert.ok(await dialog.evaluate(d => d.scrollWidth === d.clientWidth));
+    const base = 'https://github.com/Ferryyer/' + name + '/releases/download/' + tag + '/';
+    assert.equal(await dialog.locator('#verify-checksum').getAttribute('href'), base + 'SHA256SUMS');
+    const rows = dialog.getByRole('listitem');
+    assert.equal(await rows.count(), list.length);
+    for (const [i, file] of list.entries()) {
+      const row = rows.nth(i);
+      const link = row.getByRole('link', { name: 'Download ' + file.name, exact: true });
+      assert.equal(await link.count(), 1);
+      assert.equal(await link.getAttribute('href'), base + encodeURIComponent(file.name));
+      assert.equal(await link.getAttribute('target'), '_blank');
+      assert.equal(await link.getAttribute('rel'), 'noopener');
+      await link.click({ trial: true });
+      const digest = row.locator('samp');
+      assert.ok(await digest.isHidden());
+      const summary = row.locator('summary');
+      assert.equal(await summary.textContent(), 'SHA-256 · ' + file.size.toLocaleString('en') + ' bytes');
+      assert.ok((await summary.getAttribute('aria-label')).endsWith(file.name));
+      await summary.press('Enter');
+      assert.equal(await digest.innerText(), file.sha256);
+      assert.ok(await digest.isVisible());
+    }
+    assert.ok(await dialog.locator('.verify-body').evaluate(d => d.scrollWidth === d.clientWidth));
     await page.keyboard.press('Escape');
     await dialog.waitFor({ state: 'hidden' });
     assert.ok(await check.evaluate(button => button === document.activeElement));
@@ -571,7 +591,7 @@ async function fixturePage(t) {
   const body = source.replace(section, (_, open, data, close) => open + JSON.stringify(groups) + close);
   await page.route('https://example.org/index.html*', route => route.fulfill({ contentType: 'text/html', body }));
   await page.goto('https://example.org/index.html?headless&skip#downloads/en');
-  const check = page.getByRole('button', { name: /Check file · session-reader/ });
+  const check = page.getByRole('button', { name: /Download & check · session-reader/ });
   await check.press('Enter');
   const input = page.locator('#verify-input');
   const result = page.locator('#verify-result');
@@ -659,12 +679,18 @@ test('manual checks remain available without Web Crypto and scene shortcuts stay
   const page = await scenePage(t, { width: 320, height: 320 });
   await page.addInitScript(() => Object.defineProperty(crypto, 'subtle', { value: undefined }));
   await page.goto(new URL('../../index.html?headless&skip#downloads', import.meta.url).href);
-  const check = page.getByRole('button', { name: /核验文件 · sjtu-canvas-review/ });
+  const check = page.getByRole('button', { name: /下载与校验 · sjtu-canvas-review/ });
   await check.press('Enter');
-  const dialog = page.getByRole('dialog', { name: '核验下载文件' });
+  const dialog = page.getByRole('dialog', { name: '下载与校验' });
   await dialog.waitFor();
   assert.equal(await dialog.locator('#verify-choose').isVisible(), false);
+  assert.ok(await dialog.locator('#verify-help').isHidden());
+  assert.equal(await dialog.getAttribute('aria-describedby'), 'verify-project verify-result');
   assert.match(await dialog.getByRole('status').textContent(), /手动核对 SHA256SUMS/);
+  const demo = dialog.getByRole('link', { name: '下载 review-demo-1.2.0.zip' });
+  await demo.click({ trial: true });
+  assert.equal(await dialog.locator('samp:visible').count(), 3);
+  assert.ok(await dialog.locator('.verify-body').evaluate(d => d.scrollWidth === d.clientWidth));
   const sums = dialog.getByRole('link', { name: /SHA256SUMS/ });
   await sums.scrollIntoViewIfNeeded();
   await sums.click({ trial: true });
