@@ -155,7 +155,7 @@ test('catalog links, clipboard controls and scene navigation', async (t) => {
       await page.locator('#btn-index').click();
       await page.locator('#layer-index.active').waitFor();
       await page.locator('#btn-over').click();
-      await page.locator('#over-panel button').nth(3).click();
+      await page.locator('#over-scenes button').nth(3).click();
       await page.locator('#layer-index.active').waitFor();
       assert.deepEqual(errors, []);
     });
@@ -199,4 +199,160 @@ test('a missing or rejected clipboard leaves a selectable command and restores f
   await prompt.waitFor();
   assert.equal(await field.inputValue(), commands('giwaxs-agent')[0]);
   assert.deepEqual(errors, []);
+});
+
+async function scenePage(t, viewport = { width: 1024, height: 768 }) {
+  const browser = await chromium.launch({ executablePath: process.env.CHROMIUM_PATH });
+  t.after(() => browser.close());
+  const page = await browser.newPage({ viewport, reducedMotion: 'reduce' });
+  const errors = [];
+  page.on('pageerror', e => errors.push(e.message));
+  t.after(() => assert.deepEqual(errors, []));
+  await page.route(/^https?:/, route => route.abort());
+  page.setDefaultTimeout(8000);
+  await page.addInitScript(() => {
+    window.paints = 0;
+    const fill = CanvasRenderingContext2D.prototype.fillRect;
+    CanvasRenderingContext2D.prototype.fillRect = function (...args) {
+      if (this.canvas.id === 'stage') window.paints++;
+      return fill.apply(this, args);
+    };
+  });
+  const url = new URL('../../index.html?headless', import.meta.url);
+  await page.goto(url.href);
+  return page;
+}
+
+async function paintsAfterFrames(page) {
+  return page.evaluate(async () => {
+    await document.fonts.ready;
+    for (let count = 0; count < 4; count++) await new Promise(requestAnimationFrame);
+    return window.paints;
+  });
+}
+
+test('reduced motion draws settled scenes on demand and responds to a preference change', async t => {
+  const page = await scenePage(t);
+  const stage = page.locator('#stage');
+  const first = await paintsAfterFrames(page);
+  assert.ok(first > 0);
+  assert.deepEqual(await stage.evaluate(el =>
+    [...el.getContext('2d').getImageData(0, 0, 1, 1).data]), [246, 244, 236, 255]);
+  await page.mouse.move(260, 280);
+  assert.equal(await paintsAfterFrames(page), first);
+  await page.keyboard.press('ArrowRight');
+  assert.ok(page.url().endsWith('#order'), 'no extra step to skip the intro');
+  const second = await paintsAfterFrames(page);
+  assert.ok(second > first);
+  await page.setViewportSize({ width: 390, height: 844 });
+  const resized = await paintsAfterFrames(page);
+  assert.ok(resized > second);
+  assert.equal(await paintsAfterFrames(page), resized);
+  await page.keyboard.press('3');
+  const spot = await paintsAfterFrames(page);
+  assert.equal(await page.locator('#layer-spot.active').count(), 1);
+  assert.equal(await page.locator('#layer-spot').evaluate(el => getComputedStyle(el).transitionDuration), '0s');
+  await page.keyboard.press('ArrowRight');
+  assert.ok((await paintsAfterFrames(page)) > spot);
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  const playing = await paintsAfterFrames(page);
+  assert.ok((await paintsAfterFrames(page)) > playing);
+  await page.keyboard.press('5');
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.locator('#layer-coda.active').waitFor();
+  const coda = await paintsAfterFrames(page);
+  assert.equal(await paintsAfterFrames(page), coda);
+  await page.locator('#btn-replay').press('Enter');
+  assert.ok(page.url().endsWith('#motto'));
+  const replay = await paintsAfterFrames(page);
+  assert.equal(await paintsAfterFrames(page), replay);
+  await page.keyboard.press('ArrowRight');
+  assert.ok(page.url().endsWith('#order'));
+});
+
+test('spotlight tabs wrap locally with a single tab stop and an associated panel', async t => {
+  const page = await scenePage(t, { width: 320, height: 568 });
+  await page.keyboard.press('3');
+  const tabs = page.getByRole('tablist', { name: '精选项目' }).getByRole('tab');
+  assert.equal(await tabs.count(), 5);
+  assert.ok(await tabs.evaluateAll(nodes =>
+    nodes.every(tab => tab.getAttribute('aria-label').startsWith(tab.textContent))));
+  const panel = page.getByRole('tabpanel');
+  await tabs.first().focus();
+  for (const [key, index] of [['ArrowLeft', 4], ['ArrowRight', 0], ['End', 4],
+    ['Home', 0], ['ArrowRight', 1]]) {
+    await page.keyboard.press(key);
+    assert.ok(page.url().endsWith('#spotlight'));
+    const selected = tabs.nth(index);
+    assert.equal(await selected.getAttribute('aria-selected'), 'true');
+    assert.ok(await selected.evaluate(el => el === document.activeElement));
+    assert.equal(await selected.getAttribute('aria-controls'), await panel.getAttribute('id'));
+    assert.equal(await panel.getAttribute('aria-labelledby'), await selected.getAttribute('id'));
+    assert.equal(await page.locator('#spot-title').textContent(), catalog[index]);
+    assert.deepEqual(await tabs.evaluateAll(nodes => nodes.map(n => n.tabIndex)),
+      [0, 1, 2, 3, 4].map(i => i === index ? 0 : -1));
+  }
+  await page.keyboard.press('Tab');
+  assert.ok(await panel.evaluate(el => el === document.activeElement));
+  await page.keyboard.press('Tab');
+  assert.ok(await page.locator('#spot-copy').evaluate(el => el === document.activeElement));
+  await page.keyboard.press('4');
+  assert.equal(await page.locator('#layer-index.active').count(), 1);
+  assert.ok(await page.locator('#stage').evaluate(el => el === document.activeElement));
+});
+
+test('overview keeps the current scene focused, the close button visible and the background inert', async t => {
+  const page = await scenePage(t);
+  await page.keyboard.press('4');
+  for (let i = 0; i < 2; i++) {
+    assert.ok(await page.locator('#idx-lang, .idx-copy').evaluateAll(nodes =>
+      nodes.every(btn => btn.getAttribute('aria-label').includes(btn.textContent))));
+    await page.locator('#idx-lang').click();
+  }
+  const open = page.locator('#btn-over');
+  const modal = page.getByRole('dialog', { name: '章节总览' });
+  const close = modal.locator('#over-close');
+  const session = await page.context().newCDPSession(page);
+  await session.send('Accessibility.enable');
+  async function exposesSearch() {
+    const { nodes } = await session.send('Accessibility.getFullAXTree');
+    return nodes.some(n => !n.ignored && n.role?.value === 'searchbox');
+  }
+  assert.ok(await exposesSearch());
+  for (const [width, height] of [[320, 568], [568, 320], [1366, 768]]) {
+    await page.setViewportSize({ width, height });
+    await open.press('Enter');
+    await modal.waitFor();
+    assert.equal(await open.getAttribute('aria-expanded'), 'true');
+    assert.ok(await modal.evaluate(el => el.matches(':modal')));
+    assert.ok(await modal.locator('[aria-current="true"]').evaluate(el => el === document.activeElement));
+    assert.equal(await exposesSearch(), false);
+    assert.ok(await page.locator('#idx-filter').evaluate(el => {
+      const before = document.activeElement;
+      el.focus();
+      return document.activeElement === before;
+    }));
+    await page.keyboard.press('Tab');
+    assert.ok(await modal.evaluate(el => el.contains(document.activeElement)));
+    const box = await close.boundingBox();
+    assert.ok(box.y >= 0 && box.y + box.height < height && box.x + box.width <= width);
+    assert.ok(await modal.locator('#over-scenes').evaluate(el => el.scrollWidth === el.clientWidth));
+    await page.keyboard.press('Escape');
+    await modal.waitFor({ state: 'hidden' });
+    assert.ok(await exposesSearch());
+    assert.equal(await open.getAttribute('aria-expanded'), 'false');
+    assert.ok(await open.evaluate(el => el === document.activeElement));
+  }
+  await page.locator('#idx-lang').focus();
+  await page.keyboard.press('o');
+  await close.click();
+  assert.ok(await page.locator('#idx-lang').evaluate(el => el === document.activeElement));
+  await page.keyboard.press('h');
+  assert.ok(await page.locator('#help-panel').evaluate(el => el === document.activeElement));
+  await page.keyboard.press('Escape');
+  assert.ok(await page.locator('#idx-lang').evaluate(el => el === document.activeElement));
+  await open.click();
+  await modal.locator('#over-scenes button').nth(2).press('Enter');
+  await page.locator('#layer-spot.active').waitFor();
+  assert.equal(await modal.count(), 0);
 });
