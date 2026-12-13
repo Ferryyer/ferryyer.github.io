@@ -306,6 +306,9 @@ body.idle .hud-pills:not(:focus-within){opacity:0;pointer-events:none}
   user-select:all;
 }
 .idx-example span{display:inline-block;max-width:100%}
+.idx-meta{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;align-items:center}
+.idx-checksum{color:#b9cebf;font:500 12px/1.4 GeistMono,monospace;padding:4px 0;text-underline-offset:3px}
+.idx-checksum:hover{color:#90e9c1}
 .idx-platform{color:#8ddab9;font:500 12px/1.5 GeistMono,monospace}
 .idx-example-copy{cursor:pointer;background:transparent}
 .idx-example-copy,.idx-demo,.downloads .idx-release{
@@ -321,9 +324,9 @@ body.idle .hud-pills:not(:focus-within){opacity:0;pointer-events:none}
 .idx-demo{color:#0b1711;background:#80dbb5}
 .idx-example-copy:hover,.idx-demo:hover,.downloads .idx-release:hover{background:#a1e9cb;color:#0b1711}
 .downloads .idx-release{margin-left:0}
-.downloads .idx-copy,.idx-wrap:not(.downloads) :is(.idx-platform,.idx-notes,.idx-example,.idx-demo,.idx-example-copy){display:none}
-.downloads .idx-item{gap:10px;padding:18px}
-.downloads .idx-actions{padding-top:6px}
+.downloads .idx-copy,.idx-wrap:not(.downloads) :is(.idx-meta,.idx-notes,.idx-example,.idx-demo,.idx-example-copy){display:none}
+.downloads .idx-item{gap:7px;padding:14px 16px}
+.downloads .idx-actions{padding-top:3px}
 .downloads .idx-desc{font-size:14px;line-height:1.5;margin-bottom:0}
 @media (min-width:921px){
   .idx-wrap.downloads .idx-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
@@ -651,11 +654,19 @@ body.idle .hud-pills:not(:focus-within){opacity:0;pointer-events:none}
   var PROJECTS = [
     { name: 'giwaxs-agent', cat: 'SCIENTIFIC AI', art: 'rings',
       zh: '掠入射广角 X 射线散射（GIWAXS）确定性多智能体分析与相鉴定管线',
-      en: 'Integrate GIWAXS frames, fit Bragg peaks and review phase and orientation estimates with pyFAI and SciPy.' },
+      en: 'Integrate GIWAXS frames, fit Bragg peaks and review phase and orientation estimates with pyFAI and SciPy.',
+      download: {
+        version: 'v0.1.0',
+        format: 'Wheel',
+        platform: 'Python 3.11–3.13',
+        zh: 'wheel 含分析接口和物相数据。源码包另含脚本与技能。请用对应标样核对几何校准。限非商用。',
+        en: 'The wheel includes the API and phase data. Get scripts and the skill in the source archive. Check calibration against a matching standard. Noncommercial license.'
+      } },
     { name: 'battery-fast-charge-modeling', cat: 'BATTERY MODELING', art: 'pareto',
       zh: '预览电池训练和测试分组，比较三种 SOH 模型，自选观测窗口审计寿命估计',
       en: 'Preview cell splits, compare three SOH models and choose an observation window for lifetime estimates.',
       download: {
+        version: 'v0.4.0',
         format: 'Wheel',
         platform: 'Python 3.10+',
         zh: '安装 wheel 后，运行下方命令预览合成数据。适用非商用许可。',
@@ -672,6 +683,7 @@ body.idle .hud-pills:not(:focus-within){opacity:0;pointer-events:none}
       zh: 'Inspire Queue：个人 SSH GPU 任务队列、网页任务台与 Mac 工作台',
       en: 'Review queued GPU tasks over SSH and start approved work from the web console.',
       download: {
+        version: 'v2.0.2023',
         format: 'Mac DMG',
         platform: 'Apple Silicon · macOS 13+',
         zh: '选择 Inspire Queue 的 DMG。需要已有的 SSH 访问权限。当前安装包未经 Apple 公证。',
@@ -681,10 +693,11 @@ body.idle .hud-pills:not(:focus-within){opacity:0;pointer-events:none}
       zh: '离线预览 OPML 订阅，筛选 RSS、Atom 和 arXiv 并生成 Markdown 简报',
       en: 'Preview OPML imports offline, filter RSS, Atom and arXiv feeds and save a daily Markdown digest.',
       download: {
+        version: 'v1.2.0',
         format: 'ZIP',
         platform: 'Python 3.10+',
-        zh: '解压 ZIP，在项目目录离线预览 OPML 示例。适用非商用许可。',
-        en: 'Unzip the project and preview the sample OPML offline from its directory. Noncommercial license.',
+        zh: '解压后在项目目录预览 OPML 示例。可用 --history 离线检索已有记录。适用非商用许可。',
+        en: 'Unzip to preview OPML. Search saved articles offline with --history. Noncommercial license.',
         example: 'python3 radar.py --import-opml examples/subscriptions.opml'
       } },
     { name: 'macos-cleaner', cat: 'SYSTEM AUDIT', art: 'lattice',
@@ -694,10 +707,11 @@ body.idle .hud-pills:not(:focus-within){opacity:0;pointer-events:none}
       zh: '按版本导出 Codex 会话，或将 Claude Code 和 Paseo 记录转为可溯源的 Markdown 和 JSONL',
       en: 'Export one Codex rollout, Claude Code session or Paseo transcript as traceable Markdown and JSONL.',
       download: {
+        version: 'v0.3.1',
         format: 'Wheel',
         platform: 'Python 3.9+',
-        zh: '用 --rollout 只选一个版本。压缩日志 .jsonl.zst 需要带 compression.zstd 的 Python 3.14+。',
-        en: 'Use --rollout for one version. Compressed .jsonl.zst files require Python 3.14+ with compression.zstd.'
+        zh: '用 --rollout 只选一个版本。压缩日志 .jsonl.zst 需要 Python 3.14+ 和 compression.zstd。分享旧导出前请重新生成并人工核对。',
+        en: 'Use --rollout for one version. Compressed .jsonl.zst files require Python 3.14+ with compression.zstd. Regenerate and review older exports before sharing.'
       } },
     { name: 'antigravity-auto-title', cat: 'AGENT PLUGIN', art: 'queue',
       zh: '支持手动改名保护的会话自动命名插件与零依赖生成器',
@@ -707,21 +721,46 @@ body.idle .hud-pills:not(:focus-within){opacity:0;pointer-events:none}
       zh: '整理交大 Canvas 课件和课堂字幕，生成笔记与交互式 HTML 复习页',
       en: 'Prepare course notes from SJTU Canvas slides and subtitles or build interactive KaTeX review pages.',
       download: {
+        version: 'v1.1.0',
         format: 'Wheel + ZIP',
         platform: 'HTML · Python 3.12+ (CLI)',
         zh: '离线体验两讲六题。解压示例 ZIP，打开 review-demo/index.html。无需账号，也不用安装 Python。',
         en: 'Try two lessons and six questions offline. Unzip the demo and open review-demo/index.html. No account or Python needed.',
-        demo: 'v1.1.0/review-demo-1.1.0.zip'
+        demo: 'review-demo-1.1.0.zip'
       } },
     { name: 'sjtu-calendar-sync', cat: 'CALDAV SYNC', art: 'lattice',
       zh: '预览优先的日程单向 iCloud / Apple Calendar / CalDAV 同步工具',
-      en: 'Preview SJTU events, sync to iCloud or CalDAV and review stale events before removal.' },
+      en: 'Preview SJTU events, sync to iCloud or CalDAV and review stale events before removal.',
+      download: {
+        version: 'v1.1.0',
+        format: 'ZIP',
+        platform: 'Python 3.11+ · Asia/Shanghai',
+        zh: '解压后在项目目录运行。仅显示合成日程，无需登录。实际同步前请核对跨日活动。限非商用。',
+        en: 'Unzip and run from the project directory. The demo uses synthetic events without sign-in. Review multi-day dates before syncing. Noncommercial license.',
+        example: 'python3 scripts/sjtu_calendar_sync.py --demo'
+      } },
     { name: 'ees-stay-monitor-skill', skill: 'ees-stay-monitor', cat: 'PRIVACY SKILL', art: 'pareto',
       zh: '通过欧盟 EES 官方页面核对申根停留期，按需提示状态变化',
-      en: 'Guide a local stay check on the official EU EES portal and flag status changes.' },
+      en: 'Guide a local stay check on the official EU EES portal and flag status changes.',
+      download: {
+        version: 'v1.1.0',
+        format: 'ZIP',
+        platform: 'Python 3.9+ · IANA tzdata',
+        zh: '解压后在技能目录运行。本地比较时钟回拨前后的模拟时刻，不访问门户，也不判断停留资格。',
+        en: 'Unzip and run in the skill folder. The demo compares two simulated times across a clock change. It never visits the portal or assesses eligibility.',
+        example: 'python3 -I -B scripts/check_window.py --demo'
+      } },
     { name: 'qrwatch', cat: 'PRIVACY WATCHER', art: 'rings',
       zh: '默认预览桌面二维码检测结果，通过摘要去重，可选邮件通知',
-      en: 'Preview desktop QR detections, deduplicate by hash and optionally send email alerts.' }
+      en: 'Preview desktop QR detections, deduplicate by hash and optionally send email alerts.',
+      download: {
+        version: 'v0.2.0',
+        format: 'Wheel',
+        platform: 'Python 3.11+ · Windows',
+        zh: '安装 wheel 和依赖后，用合成二维码试验重复提醒抑制。示例不截屏、不发邮件，也无需桌面。',
+        en: 'Install the wheel and dependencies. The demo detects a generated QR code and suppresses repeats without screen capture, a desktop or email.',
+        example: 'python -m qrwatch --demo'
+      } }
   ];
 
   var SCENES = [
@@ -909,7 +948,7 @@ body.idle .hud-pills:not(:focus-within){opacity:0;pointer-events:none}
     var desc = document.createElement('p');
     desc.className = 'idx-desc';
     var actions = document.createElement('div');
-    var release, platform, notes, demo, copyExample;
+    var release, checksum, notes, demo, copyExample;
     actions.className = 'idx-actions';
     skills.forEach(function (skill) {
       var button = document.createElement('button');
@@ -922,12 +961,17 @@ body.idle .hud-pills:not(:focus-within){opacity:0;pointer-events:none}
     });
     card.append(projectLink('idx-name', p.name, url), desc);
     if (p.download) {
-      platform = document.createElement('div');
+      var assetRoot = url + '/releases/download/' + p.download.version + '/';
+      var meta = document.createElement('div');
+      meta.className = 'idx-meta';
+      var platform = document.createElement('span');
       platform.className = 'idx-platform';
       platform.textContent = p.download.platform;
       notes = document.createElement('p');
       notes.className = 'idx-notes';
-      card.append(platform, notes);
+      checksum = projectLink('idx-checksum', 'SHA256SUMS', assetRoot + 'SHA256SUMS');
+      meta.append(platform, checksum);
+      card.append(meta, notes);
       if (p.download.example) {
         var example = document.createElement('code');
         example.className = 'idx-example';
@@ -949,7 +993,7 @@ body.idle .hud-pills:not(:focus-within){opacity:0;pointer-events:none}
         actions.appendChild(copyExample);
       }
       if (p.download.demo) {
-        demo = projectLink('idx-demo', '', url + '/releases/download/' + p.download.demo);
+        demo = projectLink('idx-demo', '', assetRoot + p.download.demo);
         actions.appendChild(demo);
       }
     }
@@ -971,14 +1015,19 @@ body.idle .hud-pills:not(:focus-within){opacity:0;pointer-events:none}
         });
         if (release) {
           notes.textContent = english ? p.download.en : p.download.zh;
-          release.setAttribute('aria-label', p.download.format + ' · ' + p.name + (english ? ' releases' : ' 发行页'));
+          var version = p.download.version;
+          var releaseName = p.download.format + (downloadsOnly ? ' · ' + version : '');
+          release.href = url + '/releases/' + (downloadsOnly ? 'tag/' + version : 'latest');
+          release.textContent = releaseName + '\u00a0↗';
+          release.setAttribute('aria-label', releaseName + ' · ' + p.name + (english ? ' releases' : ' 发行页'));
+          checksum.setAttribute('aria-label', 'SHA256SUMS · ' + p.name + ' · ' + version);
           if (copyExample) {
             copyExample.textContent = english ? 'Copy example' : '复制示例';
             copyExample.setAttribute('aria-label', copyExample.textContent + ' · ' + p.name);
           }
           if (demo) {
             demo.textContent = english ? 'Demo ZIP ↓' : '示例 ZIP ↓';
-            demo.title = p.name + ' · ' + p.download.demo.split('/')[0];
+            demo.title = p.name + ' · ' + version;
             demo.setAttribute('aria-label', demo.textContent + ' · ' + demo.title);
           }
         }

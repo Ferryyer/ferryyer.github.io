@@ -8,8 +8,24 @@ const catalog = [
   'gpu-queue', 'info-radar', 'macos-cleaner', 'session-reader', 'antigravity-auto-title',
   'sjtu-canvas-review', 'sjtu-calendar-sync', 'ees-stay-monitor-skill', 'qrwatch',
 ];
-const downloads = [
-  'battery-fast-charge-modeling', 'gpu-queue', 'info-radar', 'session-reader', 'sjtu-canvas-review',
+const releases = new Map([
+  ['giwaxs-agent', 'v0.1.0'],
+  ['battery-fast-charge-modeling', 'v0.4.0'],
+  ['gpu-queue', 'v2.0.2023'],
+  ['info-radar', 'v1.2.0'],
+  ['session-reader', 'v0.3.1'],
+  ['sjtu-canvas-review', 'v1.1.0'],
+  ['sjtu-calendar-sync', 'v1.1.0'],
+  ['ees-stay-monitor-skill', 'v1.1.0'],
+  ['qrwatch', 'v0.2.0'],
+]);
+const downloads = [...releases.keys()];
+const examples = [
+  'battery-model --demo --check-input',
+  'python3 radar.py --import-opml examples/subscriptions.opml',
+  'python3 scripts/sjtu_calendar_sync.py --demo',
+  'python3 -I -B scripts/check_window.py --demo',
+  'python -m qrwatch --demo',
 ];
 
 function commands(name) {
@@ -367,18 +383,25 @@ test('downloads show official release links, prerequisites, examples and a versi
   const visible = grid.locator('.idx-item:visible');
   assert.equal(await page.locator('#idx-heading').textContent(), 'Downloads & demos');
   assert.equal(await page.locator('#layer-index').getAttribute('lang'), 'en');
-  assert.equal(await page.locator('#idx-count').textContent(), '5 RELEASES · Check SHA256SUMS');
+  assert.equal(await page.locator('#idx-count').textContent(), '9 RELEASES · Check SHA256SUMS');
   assert.equal(await grid.locator('.idx-copy:visible').count(), 0);
   assert.deepEqual(await visible.locator('.idx-name').evaluateAll(links =>
     links.map(link => link.href.split('/').at(-1))), downloads);
-  assert.deepEqual(await visible.locator('.idx-example').allTextContents(), [
-    'battery-model --demo --check-input',
-    'python3 radar.py --import-opml examples/subscriptions.opml',
-  ]);
+  assert.deepEqual(await visible.locator('.idx-example').allTextContents(), examples);
   for (const [i, project] of downloads.entries()) {
     const card = visible.nth(i);
     const link = card.locator('.idx-release');
-    assert.equal(await link.getAttribute('href'), 'https://github.com/Ferryyer/' + project + '/releases/latest');
+    const root = 'https://github.com/Ferryyer/' + project + '/releases/';
+    const tag = releases.get(project);
+    const sums = card.getByRole('link', { name: /SHA256SUMS/ });
+    assert.equal(await link.getAttribute('href'), root + 'tag/' + tag);
+    assert.ok((await link.textContent()).includes(tag));
+    assert.ok((await link.getAttribute('aria-label')).includes(tag));
+    assert.equal(await sums.getAttribute('href'), root + 'download/' + tag + '/SHA256SUMS');
+    assert.equal(await sums.getAttribute('rel'), 'noopener');
+    assert.ok((await sums.getAttribute('aria-label')).includes(project));
+    assert.ok((await sums.getAttribute('aria-label')).includes(tag));
+    await sums.click({ trial: true });
     assert.equal(await link.getAttribute('rel'), 'noopener');
     assert.ok(await card.locator('.idx-platform').isVisible());
     assert.ok((await card.locator('.idx-notes').innerText()).length > 20);
@@ -393,6 +416,9 @@ test('downloads show official release links, prerequisites, examples and a versi
     await page.setViewportSize({ width, height });
     for (let i = 0; i < 2; i++) {
       assert.ok(await grid.evaluate(el => el.clientWidth === el.scrollWidth && el.clientHeight > 90));
+      assert.equal(await page.locator('.idx-checksum:visible').count(), downloads.length);
+      assert.deepEqual(await visible.locator('.idx-release').evaluateAll(links =>
+        links.map(link => link.href.split('/').at(-1))), [...releases.values()]);
       assert.ok(await page.locator('.idx-head').evaluate(el => el.scrollWidth === el.clientWidth));
       assert.ok(await visible.evaluateAll(cards => cards.every(card => card.scrollWidth === card.clientWidth)));
       await page.locator('#idx-lang').click();
@@ -401,6 +427,8 @@ test('downloads show official release links, prerequisites, examples and a versi
   const search = page.locator('#idx-filter');
   for (const [keyword, repo] of [['３．１４ zstd', 'session-reader'], ['macOS DMG', 'gpu-queue'],
     ['OPML ZIP', 'info-radar'], ['--check-input', 'battery-fast-charge-modeling'],
+    ['v0.3.1', 'session-reader'], ['pyFAI wheel', 'giwaxs-agent'],
+    ['--demo CalDAV', 'sjtu-calendar-sync'], ['--demo QR', 'qrwatch'], ['--demo EES', 'ees-stay-monitor-skill'],
     ['离线 六题', 'sjtu-canvas-review']]) {
     await search.fill(keyword);
     assert.equal(await visible.count(), 1);
@@ -413,7 +441,7 @@ test('downloads show official release links, prerequisites, examples and a versi
   assert.equal(await search.inputValue(), '离线 六题');
   assert.match(await visible.locator('.idx-notes').innerText(), /review-demo\/index\.html/);
   assert.equal(await page.getByRole('link', { name: /示例 ZIP/ }).count(), 1);
-  await search.fill('qrwatch');
+  await search.fill('PaperQuay');
   assert.equal(await visible.count(), 0);
   assert.ok(await page.locator('#idx-empty').isVisible());
   await search.press('Escape');
@@ -444,11 +472,12 @@ test('language and download routes survive history navigation without putting se
   await page.reload();
   await page.locator('.downloads .idx-demo:visible').waitFor();
   assert.equal(await search.inputValue(), '');
-  assert.equal(await count.innerText(), '5 RELEASES · Check SHA256SUMS');
+  assert.equal(await count.innerText(), '9 RELEASES · Check SHA256SUMS');
   await page.locator('#btn-index').click();
   assert.ok(page.url().endsWith('#index/en'));
   assert.equal(await page.locator('.idx-copy:visible').count(), 14);
-  assert.equal(await page.locator('.idx-example:visible, .idx-demo:visible').count(), 0);
+  assert.equal(await page.locator('.idx-example:visible, .idx-demo:visible, .idx-checksum:visible').count(), 0);
+  assert.equal(await page.locator('.idx-release[href$="/latest"]:visible').count(), downloads.length);
   await page.evaluate(() => { location.hash = 'downloads/unsupported'; });
   await page.waitForURL('**#index/en');
   assert.equal(await page.locator('.idx-copy:visible').count(), 14);
@@ -465,7 +494,7 @@ test('download examples copy intact on small screens and retain manual fallback'
   });
   const examples = page.locator('.idx-example:visible');
   const copy = page.locator('.idx-example-copy:visible');
-  assert.equal(await copy.count(), 2);
+  assert.equal(await copy.count(), 5);
   for (const button of await copy.all()) await button.click();
   const commands = await examples.allTextContents();
   assert.deepEqual(await page.evaluate(() => window.copied), commands);
@@ -475,7 +504,7 @@ test('download examples copy intact on small screens and retain manual fallback'
   const dialog = page.getByRole('dialog', { name: 'Copy the example command' });
   await dialog.waitFor();
   const fallback = dialog.getByRole('textbox', { name: 'Example command' });
-  assert.equal(await fallback.evaluate(el => el.value.slice(el.selectionStart, el.selectionEnd)), commands[1]);
+  assert.equal(await fallback.evaluate(el => el.value.slice(el.selectionStart, el.selectionEnd)), commands.at(-1));
   await page.keyboard.press('Escape');
   assert.ok(await copy.last().evaluate(el => el === document.activeElement));
   await page.locator('#idx-mode').click();
